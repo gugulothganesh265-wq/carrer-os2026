@@ -1,0 +1,6 @@
+{
+  "name": "CAREER OS – AI-Powered Career Companion",
+  "description": "From Career Confusion to Career Clarity. An AI-powered career companion featuring assessments, learning roadmaps, skill gap analysis, project recommendations, hackathon and internship discovery, and resume/interview prep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

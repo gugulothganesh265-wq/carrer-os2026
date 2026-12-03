@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.navy-purple-canvas {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(109, 40, 217, 0.22), transparent 60%),
+    radial-gradient(900px 500px at 88% 5%, rgba(79, 70, 229, 0.16), transparent 55%),
+    #080C18;
+}
+
+.surface-card {
+  background: linear-gradient(160deg, rgba(19, 26, 48, 0.92), rgba(13, 18, 36, 0.96));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.surface-card-accent {
+  background: linear-gradient(145deg, rgba(46, 28, 89, 0.55), rgba(16, 22, 44, 0.96));
+  border: 1px solid rgba(139, 92, 246, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,1109 @@
+{
+  "users": {
+    "demo-student-01": {
+      "id": "demo-student-01",
+      "email": "ananya.sharma@demo.careeros.edu",
+      "passwordHash": "d7bd05225f76ef2feb976a914ca76166:75ca7dded626e2e82badcdfbaf5f7308c74376da388b1febf7fb2eda0966a96d5a416d7595d6facd215af2b07469fa91b727b9c2a15fcc97e316cc5b7ab83abe",
+      "isDemo": true,
+      "workspace": {
+        "profile": {
+          "id": "demo-student-01",
+          "name": "Ananya Sharma",
+          "email": "ananya.sharma@demo.careeros.edu",
+          "university": "Pacific Tech University",
+          "major": "B.S. Computer Science & AI",
+          "graduationYear": "2027",
+          "careerGoal": "Full-Stack AI Engineer",
+          "experienceLevel": "Junior · 2 Hackathons Shipped",
+          "bio": "Building reliable full-stack applications and applied AI systems while preparing for 2027 engineering internships.",
+          "avatarUrl": "/src/assets/images/avatar_demo_student_1796305131245.jpg",
+          "skills": [
+            {
+              "name": "TypeScript",
+              "level": 82,
+              "category": "Languages"
+            },
+            {
+              "name": "React & Tailwind",
+              "level": 80,
+              "category": "Frontend"
+            },
+            {
+              "name": "Node.js & Express",
+              "level": 74,
+              "category": "Backend"
+            },
+            {
+              "name": "SQL & Data Modeling",
+              "level": 66,
+              "category": "Databases"
+            },
+            {
+              "name": "Applied LLM APIs",
+              "level": 64,
+              "category": "AI Systems"
+            },
+            {
+              "name": "System Design",
+              "level": 48,
+              "category": "Architecture"
+            }
+          ],
+          "interests": [
+            "AI Developer Tools",
+            "Distributed Backends",
+            "Hackathons",
+            "Product Engineering"
+          ],
+          "readinessScore": 59,
+          "learningProgress": 33,
+          "streakDays": 7,
+          "isDemo": true,
+          "createdAt": "2026-12-03T13:44:02.864Z"
+        },
+        "tasks": [
+          {
+            "id": "task-1",
+            "title": "Complete 2 system design flash drills (Caching & Rate Limiting)",
+            "category": "Architecture",
+            "estimatedMinutes": 30,
+            "completed": true,
+            "dueLabel": "Today · 10:00 AM"
+          },
+          {
+            "id": "task-2",
+            "title": "Submit TreeHacks AI Systems team outline before Dec 18 cutoff",
+            "category": "Hackathon",
+            "estimatedMinutes": 25,
+            "completed": false,
+            "dueLabel": "Today · 5:00 PM"
+          },
+          {
+            "id": "task-3",
+            "title": "Refactor portfolio API route tests with Vitest assertions",
+            "category": "Roadmap",
+            "estimatedMinutes": 45,
+            "completed": false,
+            "dueLabel": "Today · 8:00 PM"
+          },
+          {
+            "id": "task-4",
+            "title": "Tailor 2 impact bullets for Linearity Labs intern application",
+            "category": "Resume Prep",
+            "estimatedMinutes": 20,
+            "completed": false,
+            "dueLabel": "Tomorrow"
+          }
+        ],
+        "weeklyProgress": [
+          {
+            "day": "Mon",
+            "hours": 2.2,
+            "tasksCompleted": 3,
+            "readinessDelta": 1
+          },
+          {
+            "day": "Tue",
+            "hours": 1.8,
+            "tasksCompleted": 2,
+            "readinessDelta": 0
+          },
+          {
+            "day": "Wed",
+            "hours": 3.1,
+            "tasksCompleted": 4,
+            "readinessDelta": 2
+          },
+          {
+            "day": "Thu",
+            "hours": 2.5,
+            "tasksCompleted": 3,
+            "readinessDelta": 1
+          },
+          {
+            "day": "Fri",
+            "hours": 3.4,
+            "tasksCompleted": 4,
+            "readinessDelta": 1
+          },
+          {
+            "day": "Sat",
+            "hours": 4,
+            "tasksCompleted": 5,
+            "readinessDelta": 2
+          },
+          {
+            "day": "Sun",
+            "hours": 2.1,
+            "tasksCompleted": 2,
+            "readinessDelta": 1
+          }
+        ],
+        "roadmap": [
+          {
+            "id": "phase-1",
+            "phaseNumber": 1,
+            "level": "Beginner",
+            "title": "Core Programming, Type-Safe APIs & Data Foundations",
+            "duration": "Weeks 1–3",
+            "focusSummary": "Establish production programming fundamentals, REST API design, and SQL modeling tailored for Full-Stack AI Engineer.",
+            "recommendedLanguages": [
+              "TypeScript",
+              "SQL",
+              "HTML/CSS"
+            ],
+            "technicalSkills": [
+              "Strict TypeScript",
+              "RESTful APIs",
+              "Relational Schema Design",
+              "Git Workflows"
+            ],
+            "milestones": [
+              {
+                "id": "ms-1",
+                "title": "Master strict TypeScript types, generics, and schema validation",
+                "resource": "TypeScript Official Handbook (Free)",
+                "freeResourceUrl": "https://www.typescriptlang.org/docs/handbook/intro.html",
+                "completed": true,
+                "estimatedHours": 6
+              },
+              {
+                "id": "ms-2",
+                "title": "Build an authenticated Express + SQL persistence service",
+                "resource": "Full Stack Open — Node.js & Express (Free)",
+                "freeResourceUrl": "https://fullstackopen.com/en/part3",
+                "completed": true,
+                "estimatedHours": 8
+              },
+              {
+                "id": "ms-3",
+                "title": "Write integration tests for critical auth and data routes",
+                "resource": "Vitest Official Getting Started Guide (Free)",
+                "freeResourceUrl": "https://vitest.dev/guide/",
+                "completed": false,
+                "estimatedHours": 5
+              }
+            ]
+          },
+          {
+            "id": "phase-2",
+            "phaseNumber": 2,
+            "level": "Intermediate",
+            "title": "Applied AI Workflows, Frontend State & Structured Outputs",
+            "duration": "Weeks 4–6",
+            "focusSummary": "Connect React state management with server-side AI pipelines, schema enforcement, and error recovery.",
+            "recommendedLanguages": [
+              "TypeScript",
+              "Python (Scripting)",
+              "JSON Schema"
+            ],
+            "technicalSkills": [
+              "React Hooks & Routing",
+              "Structured LLM Outputs",
+              "Server-Sent Events",
+              "Prompt Evaluation"
+            ],
+            "milestones": [
+              {
+                "id": "ms-4",
+                "title": "Implement structured JSON generation with strict response schemas",
+                "resource": "Google AI for Developers — Structured Output Docs (Free)",
+                "freeResourceUrl": "https://ai.google.dev/gemini-api/docs/structured-output",
+                "completed": true,
+                "estimatedHours": 5
+              },
+              {
+                "id": "ms-5",
+                "title": "Add latency-aware streaming responses and graceful error states",
+                "resource": "MDN Web Docs — Server-Sent Events (Free)",
+                "freeResourceUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events",
+                "completed": false,
+                "estimatedHours": 6
+              },
+              {
+                "id": "ms-6",
+                "title": "Design prompt evaluation benchmarks for factual consistency",
+                "resource": "DeepLearning.AI Short Courses (Free Audit)",
+                "freeResourceUrl": "https://www.deeplearning.ai/short-courses/",
+                "completed": false,
+                "estimatedHours": 7
+              }
+            ]
+          },
+          {
+            "id": "phase-3",
+            "phaseNumber": 3,
+            "level": "Advanced",
+            "title": "System Design, Production Deployment & Interview Readiness",
+            "duration": "Weeks 7–9",
+            "focusSummary": "Architect scalable caching, ship one flagship full-stack project, and drill technical interviews.",
+            "recommendedLanguages": [
+              "TypeScript",
+              "Bash / Dockerfiles",
+              "SQL"
+            ],
+            "technicalSkills": [
+              "Caching & Rate Limiting",
+              "Containerization",
+              "System Design",
+              "Behavioral STAR Storytelling"
+            ],
+            "milestones": [
+              {
+                "id": "ms-7",
+                "title": "Deploy flagship portfolio project with architecture diagram & metrics",
+                "resource": "Roadmap.sh System Design & Deployment Guides (Free)",
+                "freeResourceUrl": "https://roadmap.sh/system-design",
+                "completed": false,
+                "estimatedHours": 10
+              },
+              {
+                "id": "ms-8",
+                "title": "Study caching, load balancing, and API rate-limiting patterns",
+                "resource": "System Design Primer on GitHub (Free)",
+                "freeResourceUrl": "https://github.com/donnemartin/system-design-primer",
+                "completed": false,
+                "estimatedHours": 6
+              },
+              {
+                "id": "ms-9",
+                "title": "Complete 4 timed technical + behavioral mock interviews",
+                "resource": "Tech Interview Handbook (Free)",
+                "freeResourceUrl": "https://www.techinterviewhandbook.org/",
+                "completed": false,
+                "estimatedHours": 6
+              }
+            ]
+          }
+        ],
+        "skillGaps": [
+          {
+            "skill": "Automated Testing & CI",
+            "category": "Quality Engineering",
+            "currentLevel": 25,
+            "targetLevel": 82,
+            "priority": "High",
+            "missing": true,
+            "learningOrder": 1,
+            "estimatedWeeks": 2,
+            "actionTip": "Add integration and E2E test suites for Full-Stack AI Engineer workflows in your flagship repository."
+          },
+          {
+            "skill": "System Design & Caching",
+            "category": "Architecture",
+            "currentLevel": 48,
+            "targetLevel": 82,
+            "priority": "High",
+            "missing": false,
+            "learningOrder": 2,
+            "estimatedWeeks": 3,
+            "actionTip": "Model rate limiting, read-through caching, and database indexing for a multi-tenant service."
+          },
+          {
+            "skill": "Docker & Cloud Deployment",
+            "category": "Infrastructure",
+            "currentLevel": 20,
+            "targetLevel": 76,
+            "priority": "High",
+            "missing": true,
+            "learningOrder": 3,
+            "estimatedWeeks": 2,
+            "actionTip": "Write a multi-stage Dockerfile and deploy with healthcheck probes and environment configs."
+          },
+          {
+            "skill": "SQL Indexing & Data Modeling",
+            "category": "Data Layer",
+            "currentLevel": 66,
+            "targetLevel": 84,
+            "priority": "Medium",
+            "missing": false,
+            "learningOrder": 4,
+            "estimatedWeeks": 2,
+            "actionTip": "Benchmark join queries using EXPLAIN ANALYZE and composite indexes."
+          },
+          {
+            "skill": "API Security & Auth Boundaries",
+            "category": "Backend",
+            "currentLevel": 58,
+            "targetLevel": 82,
+            "priority": "Medium",
+            "missing": false,
+            "learningOrder": 5,
+            "estimatedWeeks": 1,
+            "actionTip": "Audit input validation, password hashing, and route-level authorization checks."
+          },
+          {
+            "skill": "Accessible Frontend Architecture",
+            "category": "Frontend",
+            "currentLevel": 80,
+            "targetLevel": 88,
+            "priority": "Low",
+            "missing": false,
+            "learningOrder": 6,
+            "estimatedWeeks": 1,
+            "actionTip": "Verify keyboard focus states, semantic labels, and loading/error states across all views."
+          }
+        ],
+        "projects": [
+          {
+            "id": "proj-fb-1-1796309501516",
+            "title": "Applied AI Readiness Tracker & Checklist",
+            "difficulty": "Beginner",
+            "duration": "1–2 weeks",
+            "summary": "A focused web application helping Full-Stack AI Engineer learners organize daily study goals, skill checklists, and resource links.",
+            "techStack": [
+              "TypeScript",
+              "React & Tailwind",
+              "Tailwind CSS",
+              "Express"
+            ],
+            "resumeImpact": "Built an interactive Applied AI tracker using TypeScript with persistent REST storage and responsive UI.",
+            "deliverables": [
+              "Responsive checklist UI",
+              "REST persistence API",
+              "Progress analytics bar"
+            ],
+            "implementationSteps": [
+              "Scaffold React components and TypeScript interfaces for study items and categories.",
+              "Create Express GET/POST/PATCH endpoints with input validation.",
+              "Connect progress percentage calculations to live UI updates.",
+              "Deploy and document setup instructions with screenshots in README."
+            ],
+            "status": "completed",
+            "saved": false
+          },
+          {
+            "id": "proj-fb-2-1796309501516",
+            "title": "Full-Stack AI Engineer Portfolio Rubric & Feedback Studio",
+            "difficulty": "Intermediate",
+            "duration": "2–3 weeks",
+            "summary": "An automated project and code-quality reviewer tailored to Applied AI standards with structured scoring.",
+            "techStack": [
+              "TypeScript",
+              "React",
+              "Node.js",
+              "PostgreSQL",
+              "Gemini API"
+            ],
+            "resumeImpact": "Engineered structured rubric evaluation across 25+ sample Applied AI submissions with actionable fix suggestions.",
+            "deliverables": [
+              "Submission parser",
+              "Server-side AI rubric endpoint",
+              "Comparison dashboard"
+            ],
+            "implementationSteps": [
+              "Design submission and evaluation history tables with clean foreign keys.",
+              "Build a server-side structured JSON evaluation service with retry handling.",
+              "Create a side-by-side comparison UI displaying scores and concrete rewrites.",
+              "Add automated API tests verifying schema parsing and auth protection."
+            ],
+            "status": "not_started",
+            "saved": false
+          },
+          {
+            "id": "proj-fb-3-1796309501516",
+            "title": "High-Throughput Applied AI Telemetry & Alert Pipeline",
+            "difficulty": "Advanced",
+            "duration": "3–4 weeks",
+            "summary": "A containerized event ingestion and Recharts analytics platform demonstrating production architecture for Full-Stack AI Engineer.",
+            "techStack": [
+              "TypeScript",
+              "React",
+              "Recharts",
+              "Redis",
+              "Docker"
+            ],
+            "resumeImpact": "Designed cached event aggregation sustaining sub-75ms dashboard queries across 10k+ synthetic events.",
+            "deliverables": [
+              "Event ingestion API",
+              "Cached rollup worker",
+              "Containerized multi-service stack"
+            ],
+            "implementationSteps": [
+              "Build an authenticated batch event ingestion endpoint with rate limiting.",
+              "Implement background aggregation with Redis caching for time-series queries.",
+              "Visualize throughput, latency, and anomaly alerts using Recharts.",
+              "Containerize services with Docker Compose and write load-test benchmarks."
+            ],
+            "status": "not_started",
+            "saved": false
+          },
+          {
+            "id": "proj-3",
+            "title": "Campus Internship & Hackathon Deadline Radar",
+            "difficulty": "Beginner",
+            "duration": "1–2 weeks",
+            "summary": "A personalized opportunity tracker matching student skill matrices with upcoming engineering roles and hackathons.",
+            "techStack": [
+              "TypeScript",
+              "Tailwind CSS",
+              "Node.js",
+              "SQLite"
+            ],
+            "resumeImpact": "Built deterministic skill-matching scoring and automated deadline reminders for 150+ student peers.",
+            "deliverables": [
+              "Skill matching engine",
+              "Filterable opportunity board",
+              "Calendar export"
+            ],
+            "implementationSteps": [
+              "Define relational schema for internships, hackathons, and student skill tags.",
+              "Implement a deterministic overlap scorer comparing user skills to listing requirements.",
+              "Build a filterable React board with Remote/Hybrid tabs and countdown indicators.",
+              "Add ICS calendar export and persist bookmarked opportunities in the backend."
+            ],
+            "status": "completed",
+            "saved": true
+          },
+          {
+            "id": "proj-1",
+            "title": "Real-Time Code Review & Architecture Rubric Engine",
+            "difficulty": "Intermediate",
+            "duration": "2–3 weeks",
+            "summary": "An automated pull-request analyzer tailored for Full-Stack AI Engineer candidates that flags N+1 queries, missing auth checks, and schema drift.",
+            "techStack": [
+              "TypeScript",
+              "React",
+              "Express",
+              "PostgreSQL",
+              "Gemini API"
+            ],
+            "resumeImpact": "Cut simulated PR review turnaround by 42% across 30+ test repositories using structured rule checks.",
+            "deliverables": [
+              "GitHub webhook receiver",
+              "Diff parser & rule runner",
+              "Readiness report dashboard"
+            ],
+            "implementationSteps": [
+              "Set up an Express webhook endpoint validating incoming PR payload signatures.",
+              "Parse unified git diffs into changed file hunks and route them through static checks.",
+              "Send hunk summaries to a server-side Gemini structured JSON rubric evaluator.",
+              "Render prioritized findings with severity, line references, and fix suggestions in React."
+            ],
+            "status": "in_progress",
+            "saved": true
+          }
+        ],
+        "hackathons": [
+          {
+            "id": "live-devpost-32193",
+            "title": "DIU Dev Meetup 2026",
+            "organizer": "Data Science Club @ DIU",
+            "mode": "Online",
+            "location": "Online",
+            "dateLabel": "Nov 22 - Dec 03, 2026",
+            "deadline": "See Event Page",
+            "daysLeft": 14,
+            "prizePool": "$0",
+            "eligibility": "Open to eligible student & public participants (verify event rules)",
+            "domain": "Open Innovation",
+            "themes": [
+              "Beginner Friendly",
+              "Design",
+              "Open Ended"
+            ],
+            "matchScore": 92,
+            "registrationUrl": "https://diu-devthon.devpost.com/",
+            "sourceType": "live",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "live-devpost-32307",
+            "title": "Amherst Flashpoint AI Hackathon 2026",
+            "organizer": "Flashpoint AI",
+            "mode": "Hybrid",
+            "location": "Amherst College",
+            "dateLabel": "Dec 03, 2026",
+            "deadline": "See Event Page",
+            "daysLeft": 19,
+            "prizePool": "$4,000",
+            "eligibility": "Open to eligible student & public participants (verify event rules)",
+            "domain": "AI/ML",
+            "themes": [
+              "Enterprise",
+              "Machine Learning/AI",
+              "Productivity"
+            ],
+            "matchScore": 89,
+            "registrationUrl": "https://amherst-flashpoint-hackathon.devpost.com/",
+            "sourceType": "live",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "live-devpost-31773",
+            "title": "LaunchPad Hacks (580k In Prizes!)",
+            "organizer": "Hack4TodayOrg",
+            "mode": "Online",
+            "location": "Online",
+            "dateLabel": "Oct 16 - Dec 04, 2026",
+            "deadline": "See Event Page",
+            "daysLeft": 24,
+            "prizePool": "$300",
+            "eligibility": "Open to eligible student & public participants (verify event rules)",
+            "domain": "Open Innovation",
+            "themes": [
+              "Beginner Friendly",
+              "Open Ended"
+            ],
+            "matchScore": 86,
+            "registrationUrl": "https://launchpad-hacks.devpost.com/",
+            "sourceType": "live",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "live-devpost-32134",
+            "title": "Dev Winter of Creativity",
+            "organizer": "Hackspire AI",
+            "mode": "Online",
+            "location": "Online",
+            "dateLabel": "Dec 02 - 04, 2026",
+            "deadline": "See Event Page",
+            "daysLeft": 29,
+            "prizePool": "$0",
+            "eligibility": "Open to eligible student & public participants (verify event rules)",
+            "domain": "Open Innovation",
+            "themes": [
+              "Enterprise",
+              "Low/No Code",
+              "Productivity"
+            ],
+            "matchScore": 83,
+            "registrationUrl": "https://devwoc.devpost.com/",
+            "sourceType": "live",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "hack-1",
+            "title": "TreeHacks AI Systems Track",
+            "organizer": "Stanford ACM & Engineering",
+            "mode": "Hybrid",
+            "location": "Palo Alto, CA · Online Track",
+            "dateLabel": "Jan 17–19, 2027",
+            "deadline": "Dec 18, 2026",
+            "daysLeft": 15,
+            "prizePool": "$45,000 in grants & cloud credits",
+            "eligibility": "Undergraduate & Graduate University Students (18+)",
+            "domain": "AI/ML",
+            "themes": [
+              "AI Agents",
+              "Developer Tools",
+              "EdTech"
+            ],
+            "matchScore": 94,
+            "registrationUrl": "https://devpost.com/hackathons",
+            "sourceType": "sample",
+            "bookmarked": true,
+            "applied": false
+          },
+          {
+            "id": "hack-4",
+            "title": "Campus Applied ML Buildathon",
+            "organizer": "University AI Consortium",
+            "mode": "Offline",
+            "location": "San Jose, CA (On-site)",
+            "dateLabel": "Feb 21–22, 2027",
+            "deadline": "Jan 15, 2027",
+            "daysLeft": 43,
+            "prizePool": "$12,000 + Hardware Kits",
+            "eligibility": "Enrolled college students with valid campus ID",
+            "domain": "AI/ML",
+            "themes": [
+              "Applied AI",
+              "RAG Systems",
+              "Product UX"
+            ],
+            "matchScore": 91,
+            "registrationUrl": "https://mlh.io/seasons/2027/events",
+            "sourceType": "sample",
+            "bookmarked": true,
+            "applied": false
+          }
+        ],
+        "internships": [
+          {
+            "id": "intern-1",
+            "role": "Software Engineering Intern — AI Platform",
+            "company": "Linearity Labs",
+            "location": "San Francisco, CA",
+            "mode": "Hybrid",
+            "stipend": "$52 / hr",
+            "eligibility": "B.S./M.S. CS or related (Graduating 2027–2028)",
+            "domain": "AI/ML",
+            "deadline": "Dec 15, 2026",
+            "daysLeft": 12,
+            "requiredSkills": [
+              "TypeScript",
+              "React",
+              "Node.js",
+              "REST APIs",
+              "SQL"
+            ],
+            "matchScore": 97,
+            "applyUrl": "https://www.linkedin.com/jobs/",
+            "sourceType": "sample",
+            "bookmarked": true,
+            "applied": true
+          },
+          {
+            "id": "intern-5",
+            "role": "Frontend Platform Intern",
+            "company": "Harborline Financial Tech",
+            "location": "Austin, TX (On-site)",
+            "mode": "On-site",
+            "stipend": "$45 / hr",
+            "eligibility": "Undergraduate CS/Design-Tech students graduating 2027+",
+            "domain": "Full-Stack",
+            "deadline": "Jan 18, 2027",
+            "daysLeft": 46,
+            "requiredSkills": [
+              "React",
+              "TypeScript",
+              "Tailwind CSS",
+              "Accessibility"
+            ],
+            "matchScore": 92,
+            "applyUrl": "https://www.linkedin.com/jobs/",
+            "sourceType": "sample",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "intern-2",
+            "role": "Full-Stack Product Engineering Intern",
+            "company": "Verve Cloud Systems",
+            "location": "Remote (US / Canada)",
+            "mode": "Remote",
+            "stipend": "$46 / hr",
+            "eligibility": "Enrolled Sophomore/Junior in CS, CE, or Software Eng.",
+            "domain": "Full-Stack",
+            "deadline": "Dec 21, 2026",
+            "daysLeft": 18,
+            "requiredSkills": [
+              "React",
+              "Tailwind CSS",
+              "PostgreSQL",
+              "Docker"
+            ],
+            "matchScore": 86,
+            "applyUrl": "https://www.linkedin.com/jobs/",
+            "sourceType": "sample",
+            "bookmarked": false,
+            "applied": false
+          },
+          {
+            "id": "intern-4",
+            "role": "Developer Experience Engineering Intern",
+            "company": "Kestrel DevTools",
+            "location": "New York, NY",
+            "mode": "Hybrid",
+            "stipend": "$48 / hr",
+            "eligibility": "B.S./B.Tech CS students with open-source or CLI projects",
+            "domain": "Developer Tools",
+            "deadline": "Jan 10, 2027",
+            "daysLeft": 38,
+            "requiredSkills": [
+              "TypeScript",
+              "CLI Tooling",
+              "Testing",
+              "Documentation"
+            ],
+            "matchScore": 80,
+            "applyUrl": "https://www.linkedin.com/jobs/",
+            "sourceType": "sample",
+            "bookmarked": true,
+            "applied": false
+          },
+          {
+            "id": "intern-3",
+            "role": "Applied ML & Backend Intern",
+            "company": "Northstar Analytics",
+            "location": "Seattle, WA",
+            "mode": "On-site",
+            "stipend": "$54 / hr",
+            "eligibility": "Junior/Senior CS or Data Science students (On-site 12 wks)",
+            "domain": "Backend",
+            "deadline": "Dec 28, 2026",
+            "daysLeft": 25,
+            "requiredSkills": [
+              "Python",
+              "LLM Evaluation",
+              "Vector Search",
+              "FastAPI"
+            ],
+            "matchScore": 72,
+            "applyUrl": "https://www.linkedin.com/jobs/",
+            "sourceType": "sample",
+            "bookmarked": false,
+            "applied": false
+          }
+        ],
+        "achievements": [
+          {
+            "id": "ach-1",
+            "title": "Clarity Initiated",
+            "description": "Completed your baseline Career Assessment and set a primary role target.",
+            "earned": true,
+            "earnedDate": "Nov 28, 2026",
+            "category": "Onboarding"
+          },
+          {
+            "id": "ach-2",
+            "title": "7-Day Momentum",
+            "description": "Logged focused learning tasks across 7 consecutive days.",
+            "earned": true,
+            "earnedDate": "Dec 02, 2026",
+            "category": "Consistency"
+          },
+          {
+            "id": "ach-3",
+            "title": "Roadmap Builder",
+            "description": "Completed 3+ foundational milestones on your Learning Roadmap.",
+            "earned": true,
+            "earnedDate": "Dec 03, 2026",
+            "category": "Execution"
+          },
+          {
+            "id": "ach-4",
+            "title": "Arena Ready",
+            "description": "Bookmarked or applied to your first hackathon and internship.",
+            "earned": true,
+            "category": "Opportunities",
+            "earnedDate": "Today"
+          },
+          {
+            "id": "ach-5",
+            "title": "Interview Sharp",
+            "description": "Scored 80+ on an AI mock interview evaluation.",
+            "earned": false,
+            "category": "Career Prep"
+          },
+          {
+            "id": "ach-6",
+            "title": "Portfolio Shipper",
+            "description": "Marked a tailored portfolio project as completed.",
+            "earned": true,
+            "earnedDate": "Today",
+            "category": "Portfolio"
+          }
+        ],
+        "activities": [
+          {
+            "id": "act-329b6a62-1d2a-43db-b7c9-f9c9e2a21285",
+            "title": "Sample Mock Interview Score",
+            "detail": "Scored 73/100 on practice prompt",
+            "timestamp": "Just now",
+            "type": "prep"
+          },
+          {
+            "id": "act-a5ca6dba-6e6b-48a7-b33e-e29f70e14b60",
+            "title": "Sample ATS Resume Review",
+            "detail": "ATS alignment score: 62/100",
+            "timestamp": "Just now",
+            "type": "prep"
+          },
+          {
+            "id": "act-09b1787a-ac34-4e63-b46b-0b65b3dd0bf5",
+            "title": "Drafted Sample ATS Resume",
+            "detail": "Target role: Full-Stack AI Engineer",
+            "timestamp": "Just now",
+            "type": "prep"
+          },
+          {
+            "id": "act-856ed2c9-c8a9-4320-86a9-6dce2c1bb81f",
+            "title": "Logged Internship Application",
+            "detail": "Software Engineering Intern — AI Platform at Linearity Labs",
+            "timestamp": "Just now",
+            "type": "opportunity"
+          },
+          {
+            "id": "act-9b3c4687-3f57-472b-8b97-212029825505",
+            "title": "Completed Portfolio Project",
+            "detail": "Applied AI Readiness Tracker & Checklist",
+            "timestamp": "Just now",
+            "type": "roadmap"
+          },
+          {
+            "id": "act-5ec778c6-2b83-41a6-b204-1d85e478db52",
+            "title": "Loaded Sample Portfolio Projects",
+            "detail": "3 tiered project specs for Full-Stack AI Engineer",
+            "timestamp": "Just now",
+            "type": "roadmap"
+          },
+          {
+            "id": "act-1db61d21-7587-4a3c-9ce3-1a5206e85904",
+            "title": "Ran Sample Skill Gap Audit",
+            "detail": "Analyzed 6 competencies for Full-Stack AI Engineer",
+            "timestamp": "Just now",
+            "type": "assessment"
+          },
+          {
+            "id": "act-b2bd8c3d-0b5d-4624-8d86-5d7f8b213da9",
+            "title": "Started Portfolio Project",
+            "detail": "Applied AI Readiness Tracker & Checklist",
+            "timestamp": "Just now",
+            "type": "roadmap"
+          },
+          {
+            "id": "act-e9e41710-3dd1-46f3-b2f6-a0796eee5951",
+            "title": "Loaded Sample Portfolio Projects",
+            "detail": "3 tiered project specs for Full-Stack AI Engineer",
+            "timestamp": "Just now",
+            "type": "roadmap"
+          },
+          {
+            "id": "act-551697b1-c1ee-4301-b084-451f12a2f522",
+            "title": "Ran Sample Skill Gap Audit",
+            "detail": "Analyzed 6 competencies for Full-Stack AI Engineer",
+            "timestamp": "Just now",
+            "type": "assessment"
+          }
+        ],
+        "lastAssessment": {
+          "identifiedInterests": [
+            "AI Developer Tools",
+            "Full-Stack Web Systems",
+            "Rapid Product Prototyping"
+          ],
+          "identifiedCoreSkills": [
+            "TypeScript",
+            "React & Tailwind",
+            "Node.js & Express",
+            "SQL Modeling"
+          ],
+          "recommendedRoles": [
+            {
+              "role": "Full-Stack AI Engineer",
+              "fitScore": 91,
+              "rationale": "Strong React/TypeScript foundation paired with growing Node.js and structured LLM integration skills.",
+              "salaryBand": "$115k–$150k entry / $45–$58/hr intern",
+              "keySkills": [
+                "TypeScript",
+                "React",
+                "Node.js",
+                "LLM APIs",
+                "SQL"
+              ],
+              "demandOutlook": "High Growth · +24% YoY",
+              "timeToJobReady": "6–8 weeks",
+              "learningDifficulty": "Moderate"
+            },
+            {
+              "role": "Product Software Engineer",
+              "fitScore": 86,
+              "rationale": "High UI craft and end-to-end ownership across frontend and REST APIs.",
+              "salaryBand": "$110k–$142k entry / $42–$54/hr intern",
+              "keySkills": [
+                "React",
+                "TypeScript",
+                "API Design",
+                "Accessibility",
+                "Testing"
+              ],
+              "demandOutlook": "Steady Demand · +16% YoY",
+              "timeToJobReady": "5–7 weeks",
+              "learningDifficulty": "Accessible"
+            },
+            {
+              "role": "Backend Platform Engineer",
+              "fitScore": 78,
+              "rationale": "Solid API fundamentals; boosting system design and SQL indexing unlocks top-tier readiness.",
+              "salaryBand": "$118k–$152k entry / $46–$56/hr intern",
+              "keySkills": [
+                "Node.js / Go",
+                "PostgreSQL",
+                "Redis Caching",
+                "System Design",
+                "Docker"
+              ],
+              "demandOutlook": "Strong Demand · +19% YoY",
+              "timeToJobReady": "9–12 weeks",
+              "learningDifficulty": "Steep"
+            }
+          ],
+          "strengths": [
+            "End-to-end TypeScript & React component architecture",
+            "Rapid prototyping across hackathons and full-stack coursework",
+            "Consistent 7-day execution cadence on daily tasks"
+          ],
+          "focusAreas": [
+            "System design patterns (caching, queues, rate limiting)",
+            "Automated API & E2E testing discipline",
+            "Quantifying engineering outcomes on resume bullets"
+          ],
+          "readinessScore": 74,
+          "summary": "You have moved well past baseline syntax and already ship cohesive full-stack features. Closing your system design and testing gaps over the next 6 weeks puts you in strong contention for selective summer AI engineering internships.",
+          "generatedAt": "Dec 01, 2026"
+        },
+        "chatHistory": [
+          {
+            "id": "chat-welcome",
+            "role": "assistant",
+            "content": "Welcome back to Career OS. Your readiness score is currently 74/100 for Full-Stack AI Engineer, and Linearity Labs closes in 12 days. Ask me to prioritize your week, critique a project idea, or drill an interview topic.",
+            "timestamp": "Just now",
+            "nextBestActions": [
+              {
+                "title": "Close high-priority System Design & Testing gaps",
+                "reason": "Boosts technical readiness before upcoming internship interviews.",
+                "targetRoute": "skill-gap",
+                "actionLabel": "Open Skill Gap Analyzer"
+              },
+              {
+                "title": "Build ATS resume & run a mock interview drill",
+                "reason": "Linearity Labs application closes in 12 days.",
+                "targetRoute": "resume-interview",
+                "actionLabel": "Open Resume & Interview Prep"
+              }
+            ]
+          },
+          {
+            "id": "msg-e90c6406-9d82-4b38-ae27-6ad51eff4a34",
+            "role": "user",
+            "content": "What is my next best step this week?",
+            "timestamp": "02:04 PM"
+          },
+          {
+            "id": "msg-de5125ba-3970-47bb-86fe-9a2d951486e7",
+            "role": "assistant",
+            "content": "Based on your Full-Stack AI Engineer goal (53/100 readiness, 33% roadmap complete) and your question (\"What is my next best step this week?\"), here is your focused plan:\n\n1. Priority Skill Gap: Lift System Design & Caching from 48% toward 80% — Design a rate-limited API gateway with Redis read-through caching and write down trade-offs.\n\n2. Next Roadmap Milestone: Complete \"Write integration tests for critical auth and data routes\" (5h).\n\n3. Portfolio Proof: Finish \"Real-Time Code Review & Architecture Rubric Engine\" (in progress) and add its metrics to your ATS resume before Linearity Labs deadlines.",
+            "timestamp": "02:04 PM",
+            "nextBestActions": [
+              {
+                "title": "Close System Design & Caching gap",
+                "reason": "48% → 80% target",
+                "targetRoute": "skill-gap",
+                "actionLabel": "Open Skill Gap Analyzer"
+              },
+              {
+                "title": "Complete: Write integration tests for critical auth ",
+                "reason": "Roadmap is currently 33% complete",
+                "targetRoute": "roadmap",
+                "actionLabel": "Continue Roadmap"
+              },
+              {
+                "title": "Generate ATS Resume & Practice Interview",
+                "reason": "Linearity Labs cutoff in 12 days",
+                "targetRoute": "resume-interview",
+                "actionLabel": "Open Resume & Prep"
+              }
+            ]
+          },
+          {
+            "id": "msg-77fa3974-beca-4349-8fd8-37dd06242543",
+            "role": "user",
+            "content": "What are my top next steps across my roadmap and internships?",
+            "timestamp": "02:56 PM"
+          },
+          {
+            "id": "msg-26923747-79da-4c07-8cff-43ba839e72fd",
+            "role": "assistant",
+            "content": "Based on your Full-Stack AI Engineer goal (59/100 readiness, 33% roadmap complete) and your question (\"What are my top next steps across my roadmap and internships?\"), here is your focused plan:\n\n1. Priority Skill Gap: Lift Automated Testing & CI from 25% toward 82% — Add integration and E2E test suites for Full-Stack AI Engineer workflows in your flagship repository.\n\n2. Next Roadmap Milestone: Complete \"Write integration tests for critical auth and data routes\" (5h).\n\n3. Portfolio Proof: Finish \"Real-Time Code Review & Architecture Rubric Engine\" (in progress) and add its metrics to your ATS resume before Linearity Labs deadlines.",
+            "timestamp": "02:56 PM",
+            "nextBestActions": [
+              {
+                "title": "Close Automated Testing & CI gap",
+                "reason": "25% → 82% target",
+                "targetRoute": "skill-gap",
+                "actionLabel": "Open Skill Gap Analyzer"
+              },
+              {
+                "title": "Complete: Write integration tests for critical auth ",
+                "reason": "Roadmap is currently 33% complete",
+                "targetRoute": "roadmap",
+                "actionLabel": "Continue Roadmap"
+              },
+              {
+                "title": "Generate ATS Resume & Practice Interview",
+                "reason": "Linearity Labs cutoff in 12 days",
+                "targetRoute": "resume-interview",
+                "actionLabel": "Open Resume & Prep"
+              }
+            ]
+          }
+        ],
+        "lastGeneratedResume": {
+          "targetRole": "Full-Stack AI Engineer",
+          "headline": "Ananya Sharma — Full-Stack AI Engineer",
+          "summary": "B.S. Computer Science & AI student at Pacific Tech University targeting Full-Stack AI Engineer roles. Experienced shipping full-stack web apps with TypeScript, React & Tailwind, Node.js & Express, SQL & Data Modeling and maintaining a 59/100 technical readiness score.",
+          "educationLine": "B.S. Computer Science & AI — Pacific Tech University (Expected 2027)",
+          "skillsGroups": [
+            {
+              "label": "Core Stack",
+              "items": [
+                "TypeScript",
+                "React & Tailwind",
+                "Node.js & Express",
+                "SQL & Data Modeling"
+              ]
+            },
+            {
+              "label": "Architecture & Tooling",
+              "items": [
+                "Applied LLM APIs",
+                "System Design",
+                "Git",
+                "REST APIs"
+              ]
+            }
+          ],
+          "projects": [
+            {
+              "title": "Applied AI Readiness Tracker & Checklist",
+              "techStack": [
+                "TypeScript",
+                "React & Tailwind",
+                "Tailwind CSS",
+                "Express"
+              ],
+              "bullets": [
+                "Built an interactive Applied AI tracker using TypeScript with persistent REST storage and responsive UI.",
+                "Designed and built Responsive checklist UI and REST persistence API using TypeScript, React & Tailwind, Tailwind CSS."
+              ]
+            },
+            {
+              "title": "Campus Internship & Hackathon Deadline Radar",
+              "techStack": [
+                "TypeScript",
+                "Tailwind CSS",
+                "Node.js",
+                "SQLite"
+              ],
+              "bullets": [
+                "Built deterministic skill-matching scoring and automated deadline reminders for 150+ student peers.",
+                "Designed and built Skill matching engine and Filterable opportunity board using TypeScript, Tailwind CSS, Node.js."
+              ]
+            },
+            {
+              "title": "Real-Time Code Review & Architecture Rubric Engine",
+              "techStack": [
+                "TypeScript",
+                "React",
+                "Express",
+                "PostgreSQL",
+                "Gemini API"
+              ],
+              "bullets": [
+                "Cut simulated PR review turnaround by 42% across 30+ test repositories using structured rule checks.",
+                "Designed and built GitHub webhook receiver and Diff parser & rule runner using TypeScript, React, Express."
+              ]
+            }
+          ],
+          "courseworkAndMilestones": [
+            "Master strict TypeScript types, generics, and schema validation",
+            "Build an authenticated Express + SQL persistence service",
+            "Implement structured JSON generation with strict response schemas"
+          ],
+          "plainTextResume": "ANANYA SHARMA\nananya.sharma@demo.careeros.edu | Full-Stack AI Engineer Candidate\n\nSUMMARY\nB.S. Computer Science & AI student at Pacific Tech University targeting Full-Stack AI Engineer roles. Experienced shipping full-stack web apps with TypeScript, React & Tailwind, Node.js & Express, SQL & Data Modeling and maintaining a 59/100 technical readiness score.\n\nEDUCATION\nB.S. Computer Science & AI — Pacific Tech University (Expected 2027)\n\nTECHNICAL SKILLS\nCore Stack: TypeScript, React & Tailwind, Node.js & Express, SQL & Data Modeling\nArchitecture & Tooling: Applied LLM APIs, System Design, Git, REST APIs\n\nPROJECTS\nApplied AI Readiness Tracker & Checklist (TypeScript, React & Tailwind, Tailwind CSS, Express)\n- Built an interactive Applied AI tracker using TypeScript with persistent REST storage and responsive UI.\n- Designed and built Responsive checklist UI and REST persistence API using TypeScript, React & Tailwind, Tailwind CSS.\n\nCampus Internship & Hackathon Deadline Radar (TypeScript, Tailwind CSS, Node.js, SQLite)\n- Built deterministic skill-matching scoring and automated deadline reminders for 150+ student peers.\n- Designed and built Skill matching engine and Filterable opportunity board using TypeScript, Tailwind CSS, Node.js.\n\nReal-Time Code Review & Architecture Rubric Engine (TypeScript, React, Express, PostgreSQL, Gemini API)\n- Cut simulated PR review turnaround by 42% across 30+ test repositories using structured rule checks.\n- Designed and built GitHub webhook receiver and Diff parser & rule runner using TypeScript, React, Express.\n\nRELEVANT COURSEWORK & VERIFIED MILESTONES\n- Master strict TypeScript types, generics, and schema validation\n- Build an authenticated Express + SQL persistence service\n- Implement structured JSON generation with strict response schemas",
+          "generatedAt": "Sample Template",
+          "isSampleFallback": true
+        }
+      }
+    }
+  },
+  "emailToId": {
+    "ananya.sharma@demo.careeros.edu": "demo-student-01"
+  }
+}
