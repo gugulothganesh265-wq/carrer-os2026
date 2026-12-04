@@ -11,12 +11,14 @@ import type {
   RoadmapPhase,
   SkillGapItem,
   StudentWorkspace,
-} from '../src/types';
+} from '../src/types.ts';
+
+import { sanitizeHttpUrl, sanitizePlainText } from './validation.ts';
 
 function getClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey.trim() === '' || apiKey === 'MY_GEMINI_API_KEY') {
-    const err = new Error('GEMINI_API_KEY is not configured on the server. Add your key in Settings > Secrets.');
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
     (err as Error & { statusCode?: number }).statusCode = 503;
     throw err;
   }
@@ -32,19 +34,6 @@ function getClient(): GoogleGenAI {
 
 const MODEL = 'gemini-4-hydrogen';
 
-function sanitizeHttpUrl(url?: string): string | undefined {
-  if (!url || typeof url !== 'string') return undefined;
-  try {
-    const parsed = new URL(url.trim());
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export interface CareerAssessmentInput {
   interests: string[];
   strengths: string[];
@@ -58,24 +47,12 @@ export interface CareerAssessmentInput {
 
 export async function runCareerAssessment(input: CareerAssessmentInput): Promise<AssessmentResult> {
   const ai = getClient();
-  const prompt = `Analyze this student's multi-step career assessment and provide realistic, concrete recommendations.
-Education Level: ${input.educationLevel}
-Branch / Major: ${input.branch}
-Stated Career Goals: ${input.careerGoals}
+  const prompt = `Assess student career profile:
+Edu: ${input.educationLevel}, ${input.branch} | Goal: ${input.careerGoals} | Style: ${input.preferredWorkStyle}
 Interests: ${input.interests.join(', ')}
-Self-Reported Strengths: ${input.strengths.join(', ')}
-Self-Reported Weaknesses / Growth Areas: ${input.weaknesses.join(', ')}
-Current Skills: ${input.currentSkills.join(', ')}
-Work Style Preference: ${input.preferredWorkStyle}
-
-Return:
-- identifiedInterests: 3–5 concise synthesized interest themes
-- identifiedCoreSkills: 4–6 core technical or transferable skills extracted from their profile
-- recommendedRoles: 3 distinct career paths with fitScore (65–96), rationale, salaryBand, keySkills (4–5 items), demandOutlook (e.g. "High Growth · +22% YoY"), timeToJobReady (e.g. "6–8 weeks"), and learningDifficulty ("Accessible" | "Moderate" | "Steep")
-- strengths: 3 concrete strengths
-- focusAreas: 3 high-leverage improvements addressing their weaknesses
-- readinessScore: integer 40–95
-- summary: crisp 2–3 sentence personalized diagnosis.`;
+Strengths: ${input.strengths.join(', ')} | Gaps: ${input.weaknesses.join(', ')}
+Skills: ${input.currentSkills.join(', ')}
+Output JSON: 3-5 identifiedInterests, 4-6 identifiedCoreSkills, 3 recommendedRoles (fitScore 65-96, concise rationale, salaryBand, 4-5 keySkills, demandOutlook, timeToJobReady, learningDifficulty="Accessible"|"Moderate"|"Steep"), 3 strengths, 3 focusAreas, readinessScore (40-95), concise 2-sentence summary.`;
 
   const response = await ai.models.generateContent({
     model: MODEL,
@@ -209,13 +186,8 @@ export async function generateLearningRoadmap(input: {
   timeframeWeeks: number;
 }): Promise<RoadmapPhase[]> {
   const ai = getClient();
-  const prompt = `Build a ${input.timeframeWeeks}-week structured learning roadmap for a student targeting "${input.careerGoal}" who can study ${input.weeklyHours} hours/week.
-Current skills: ${input.currentSkills.join(', ')}.
-Create exactly 3 progressive phases matching level = "Beginner", "Intermediate", and "Advanced" in order.
-For each phase include:
-- recommendedLanguages: 2–3 programming languages or query languages to focus on
-- technicalSkills: 3–4 concrete technical skills
-- milestones: 3 actionable milestones with realistic free learning resources (such as MDN Web Docs, Full Stack Open, CS50, Roadmap.sh, Kaggle Learn, Official Docs, System Design Primer) and valid https:// URLs in freeResourceUrl.`;
+  const prompt = `Create a ${input.timeframeWeeks}-week roadmap for "${input.careerGoal}" (${input.weeklyHours}h/wk). Current skills: ${input.currentSkills.join(', ')}.
+Return 3 ordered phases (level="Beginner"|"Intermediate"|"Advanced"), each with 2-3 recommendedLanguages, 3-4 technicalSkills, and 3 milestones citing reputable free resources and https:// freeResourceUrl.`;
 
   const response = await ai.models.generateContent({
     model: MODEL,
@@ -1204,12 +1176,14 @@ export async function askCareerAssistant(input: {
   };
 
   return {
-    reply: (parsed.reply ?? '').trim() || 'Focus on your highest-priority skill gap and next portfolio milestone.',
+    reply:
+      sanitizePlainText(parsed.reply ?? '', 1200) ||
+      'Focus on your highest-priority skill gap and next portfolio milestone.',
     nextBestActions: (parsed.nextBestActions || []).slice(0, 3).map((item) => ({
-      title: item.title,
-      reason: item.reason,
+      title: sanitizePlainText(item.title, 100),
+      reason: sanitizePlainText(item.reason, 180),
       targetRoute: normalizeRoute(item.targetRoute),
-      actionLabel: item.actionLabel || 'Open Module',
+      actionLabel: sanitizePlainText(item.actionLabel || 'Open Module', 50),
     })),
   };
 }

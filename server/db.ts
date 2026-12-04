@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import type {
   AchievementBadge,
@@ -12,7 +13,7 @@ import type {
   SkillGapItem,
   StudentWorkspace,
   UserProfile,
-} from '../src/types';
+} from '../src/types.ts';
 
 interface StoredUserRecord {
   id: string;
@@ -27,7 +28,30 @@ interface StoreFile {
   emailToId: Record<string, string>;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DEFAULT_DATA_DIR = process.env.CAREER_OS_DATA_DIR
+  ? path.resolve(process.env.CAREER_OS_DATA_DIR)
+  : path.resolve(process.cwd(), 'data');
+const FALLBACK_DATA_DIR = path.join(os.tmpdir(), 'career-os-data');
+
+function resolveWritableDataDir(): string {
+  const candidates = process.env.CAREER_OS_DATA_DIR
+    ? [DEFAULT_DATA_DIR, FALLBACK_DATA_DIR]
+    : [DEFAULT_DATA_DIR, FALLBACK_DATA_DIR];
+  for (const dir of candidates) {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      // Try next directory
+    }
+  }
+  return FALLBACK_DATA_DIR;
+}
+
+const DATA_DIR = resolveWritableDataDir();
 const STORE_PATH = path.join(DATA_DIR, 'career-os-store.json');
 
 const SESSION_SECRET =
@@ -835,12 +859,16 @@ class LocalCareerStore {
   }
 
   private save(): void {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    try {
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      const tmpPath = `${STORE_PATH}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
+      fs.renameSync(tmpPath, STORE_PATH);
+    } catch (err) {
+      console.warn('Warning: could not persist Career OS store to disk, continuing in memory:', (err as Error).message);
     }
-    const tmpPath = `${STORE_PATH}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
-    fs.renameSync(tmpPath, STORE_PATH);
   }
 
   private ensureDemoUser(): void {

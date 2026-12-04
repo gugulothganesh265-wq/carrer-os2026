@@ -1,15 +1,7 @@
-import { useState } from 'react';
-import {
-  AlertTriangle,
-  Bookmark,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Search,
-  Trophy,
-} from 'lucide-react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Bookmark, CheckCircle2, ExternalLink, Loader2, RefreshCw, Search, Trophy } from 'lucide-react';
 import type { HackathonItem, StudentWorkspace } from '../types';
+import { ErrorBanner, SuccessBanner, WarningBanner } from './common/StatusBanner';
 
 interface HackathonsViewProps {
   workspace: StudentWorkspace;
@@ -29,39 +21,44 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
   const [warning, setWarning] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const normalizeMode = (mode: string): 'Online' | 'Offline' | 'Hybrid' => {
+  const deferredSearch = useDeferredValue(search);
+
+  const normalizeMode = useCallback((mode: string): 'Online' | 'Offline' | 'Hybrid' => {
     if (mode === 'Online') return 'Online';
     if (mode === 'Hybrid') return 'Hybrid';
     return 'Offline';
-  };
+  }, []);
 
-  const handleAction = async (hack: HackathonItem, action: 'bookmark' | 'apply') => {
-    setError(null);
-    setNotice(null);
-    setBusyId(hack.id);
-    try {
-      await onAction(hack.id, action);
-      if (action === 'bookmark') {
-        setNotice(
-          !hack.bookmarked
-            ? `Bookmarked "${hack.title}" — deadline synced to Dashboard Smart Notifications.`
-            : `Removed bookmark for "${hack.title}".`
-        );
-      } else {
-        setNotice(
-          !hack.applied
-            ? `Marked "${hack.title}" as Registered — Career Readiness Score and Arena Ready badge updated.`
-            : `Updated registration status for "${hack.title}".`
-        );
+  const handleAction = useCallback(
+    async (hack: HackathonItem, action: 'bookmark' | 'apply') => {
+      setError(null);
+      setNotice(null);
+      setBusyId(hack.id);
+      try {
+        await onAction(hack.id, action);
+        if (action === 'bookmark') {
+          setNotice(
+            !hack.bookmarked
+              ? `Bookmarked "${hack.title}" — deadline synced to Dashboard Smart Notifications.`
+              : `Removed bookmark for "${hack.title}".`
+          );
+        } else {
+          setNotice(
+            !hack.applied
+              ? `Marked "${hack.title}" as Registered — Career Readiness Score and Arena Ready badge updated.`
+              : `Updated registration status for "${hack.title}".`
+          );
+        }
+      } catch (err) {
+        setError((err as Error).message || 'Could not update hackathon status.');
+      } finally {
+        setBusyId(null);
       }
-    } catch (err) {
-      setError((err as Error).message || 'Could not update hackathon status.');
-    } finally {
-      setBusyId(null);
-    }
-  };
+    },
+    [onAction]
+  );
 
-  const handleRefreshFeed = async () => {
+  const handleRefreshFeed = useCallback(async () => {
     setError(null);
     setWarning(null);
     setNotice(null);
@@ -78,34 +75,39 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [onRefresh]);
 
-  const hasSampleOnly = workspace.hackathons.every((h) => (h.sourceType || 'sample') === 'sample');
+  const hasSampleOnly = useMemo(
+    () => workspace.hackathons.every((h) => (h.sourceType || 'sample') === 'sample'),
+    [workspace.hackathons]
+  );
 
-  const filtered = workspace.hackathons.filter((h) => {
-    const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      h.title.toLowerCase().includes(q) ||
-      h.themes.some((t) => t.toLowerCase().includes(q)) ||
-      h.organizer.toLowerCase().includes(q) ||
-      (h.eligibility || '').toLowerCase().includes(q);
-    if (!matchesSearch) return false;
+  const filtered = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return workspace.hackathons.filter((h) => {
+      const matchesSearch =
+        !q ||
+        h.title.toLowerCase().includes(q) ||
+        h.themes.some((t) => t.toLowerCase().includes(q)) ||
+        h.organizer.toLowerCase().includes(q) ||
+        (h.eligibility || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
 
-    const normalizedMode = normalizeMode(h.mode);
-    const matchesMode =
-      modeFilter === 'All'
-        ? true
-        : modeFilter === 'Saved'
-          ? h.bookmarked || h.applied
-          : normalizedMode === modeFilter;
-    if (!matchesMode) return false;
+      const normalizedMode = normalizeMode(h.mode);
+      const matchesMode =
+        modeFilter === 'All'
+          ? true
+          : modeFilter === 'Saved'
+            ? h.bookmarked || h.applied
+            : normalizedMode === modeFilter;
+      if (!matchesMode) return false;
 
-    const domain = h.domain || 'Open Innovation';
-    if (domainFilter !== 'All' && domain !== domainFilter) return false;
+      const domain = h.domain || 'Open Innovation';
+      if (domainFilter !== 'All' && domain !== domainFilter) return false;
 
-    return true;
-  });
+      return true;
+    });
+  }, [deferredSearch, domainFilter, modeFilter, normalizeMode, workspace.hackathons]);
 
   return (
     <div className="space-y-6">
@@ -134,56 +136,42 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
       </div>
 
       {hasSampleOnly && !warning && (
-        <div className="rounded-xl border border-amber-500/35 bg-amber-950/30 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-          <span>
-            Currently showing labeled <strong>Sample Listings</strong>. Click <strong>Fetch Live Hackathons</strong>{' '}
-            above to attempt syncing live Devpost events.
-          </span>
-        </div>
+        <WarningBanner>
+          Currently showing labeled <strong>Sample Listings</strong>. Click <strong>Fetch Live Hackathons</strong> above
+          to attempt syncing live Devpost events.
+        </WarningBanner>
       )}
-
-      {warning && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-          <span>{warning}</span>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {notice && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-4 py-3 text-xs text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
+      {warning && <WarningBanner>{warning}</WarningBanner>}
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {notice && <SuccessBanner>{notice}</SuccessBanner>}
 
       <div className="space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
+              aria-label="Search hackathons, organizers, themes, or eligibility"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search hackathons, organizers, themes, eligibility..."
-              className="w-full rounded-xl border border-slate-700/80 bg-[#0A0F1F] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-600 bg-[#0A0F1F] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:border-violet-400"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-fit">
+          <div
+            role="group"
+            aria-label="Filter hackathons by mode"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700 w-fit"
+          >
             {(['All', 'Online', 'Offline', 'Hybrid', 'Saved'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
+                aria-pressed={modeFilter === tab}
                 onClick={() => setModeFilter(tab)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  modeFilter === tab ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+                  modeFilter === tab ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {tab}
@@ -192,17 +180,18 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400 mr-1">Domain:</span>
+        <div role="group" aria-label="Filter hackathons by technical domain" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-slate-300 mr-1">Domain:</span>
           {DOMAIN_FILTERS.map((domain) => (
             <button
               key={domain}
               type="button"
+              aria-pressed={domainFilter === domain}
               onClick={() => setDomainFilter(domain)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 domainFilter === domain
-                  ? 'border-violet-500/60 bg-violet-600/20 text-violet-200'
-                  : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                  ? 'border-violet-400/60 bg-violet-600/25 text-violet-100'
+                  : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white'
               }`}
             >
               {domain}
@@ -230,49 +219,50 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
                         <span className={isSample ? 'text-amber-300' : 'text-emerald-400'}>
                           {isSample ? 'Sample Listing' : 'Live Feed'}
                         </span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
                         <span className="text-violet-300">{hack.domain || 'Open Innovation'}</span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-slate-300">{modeLabel}</span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-slate-200">{modeLabel}</span>
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-slate-400">{hack.dateLabel}</span>
+                        <span className="text-slate-300">{hack.dateLabel}</span>
                       </p>
                       <h3 className="font-display text-lg font-bold text-white">{hack.title}</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-300 mt-0.5">
                         {hack.organizer} · {hack.location}
                       </p>
                     </div>
                     <button
                       type="button"
                       disabled={busy}
+                      aria-pressed={hack.bookmarked}
                       onClick={() => void handleAction(hack, 'bookmark')}
                       aria-label={`Bookmark ${hack.title}`}
                       className={`p-2 rounded-xl border transition-colors shrink-0 cursor-pointer ${
                         hack.bookmarked
                           ? 'bg-violet-600/20 border-violet-400/50 text-violet-200'
-                          : 'border-slate-700 text-slate-400 hover:text-white'
+                          : 'border-slate-600 text-slate-300 hover:text-white'
                       }`}
                     >
-                      <Bookmark className="h-4 w-4" />
+                      <Bookmark className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-300">
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-200">
                     <p>
-                      <span className="text-slate-400">Eligibility:</span>{' '}
+                      <span className="text-slate-300 font-medium">Eligibility:</span>{' '}
                       {hack.eligibility || 'Open to enrolled university students'}
                     </p>
                     <p>
-                      <span className="text-slate-400">Prize Pool:</span> {hack.prizePool}
+                      <span className="text-slate-300 font-medium">Prize Pool:</span> {hack.prizePool}
                     </p>
                     <p>
-                      <span className="text-slate-400">Themes & Match:</span> {hack.themes.join(' · ')} ({hack.matchScore}
+                      <span className="text-slate-300 font-medium">Themes & Match:</span> {hack.themes.join(' · ')} ({hack.matchScore}
                       % profile match)
                     </p>
                   </div>
@@ -286,14 +276,15 @@ export function HackathonsView({ workspace, onAction, onRefresh }: HackathonsVie
                     <button
                       type="button"
                       disabled={busy}
+                      aria-pressed={hack.applied}
                       onClick={() => void handleAction(hack, 'apply')}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         hack.applied
-                          ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
+                          ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200'
                           : 'bg-violet-600 text-white hover:bg-violet-500'
                       }`}
                     >
-                      {hack.applied && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      {hack.applied && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
                       {hack.applied ? 'Registered' : 'Mark Registered'}
                     </button>
                     <a

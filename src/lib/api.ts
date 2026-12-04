@@ -18,7 +18,18 @@ export class ApiError extends Error {
   }
 }
 
+const inflightRequests = new Map<string, Promise<unknown>>();
+
 async function request<T>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  const bodyKey = typeof options.body === 'string' ? options.body : '';
+  const dedupKey = `${method}:${path}:${token || ''}:${bodyKey}`;
+
+  const existing = inflightRequests.get(dedupKey);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
@@ -27,16 +38,23 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`/api${path}`, {
-    ...options,
-    headers,
+  const promise = (async () => {
+    const res = await fetch(`/api${path}`, {
+      ...options,
+      headers,
+    });
+
+    const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+    if (!res.ok) {
+      throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
+    }
+    return data;
+  })().finally(() => {
+    inflightRequests.delete(dedupKey);
   });
 
-  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
-  if (!res.ok) {
-    throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
-  }
-  return data;
+  inflightRequests.set(dedupKey, promise);
+  return promise;
 }
 
 export const api = {

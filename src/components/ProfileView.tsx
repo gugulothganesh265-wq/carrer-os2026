@@ -88,13 +88,13 @@ export function ProfileView({ workspace, onSaveProfile }: ProfileViewProps) {
 
       <form onSubmit={(e) => void handleSubmit(e)} className="surface-card rounded-2xl p-6 space-y-6">
         {error && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
+          <div role="alert" className="rounded-xl border border-rose-400/50 bg-rose-950/50 px-4 py-3 text-xs text-rose-100">
             {error}
           </div>
         )}
         {savedNotice && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-200 flex items-center gap-2">
-            <Check className="h-4 w-4" />
+          <div role="status" className="rounded-xl border border-emerald-400/50 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-100 flex items-center gap-2">
+            <Check className="h-4 w-4 text-emerald-300" aria-hidden="true" />
             Profile saved and Career Readiness Score recalculated.
           </div>
         )}
@@ -212,9 +212,9 @@ export function ProfileView({ workspace, onSaveProfile }: ProfileViewProps) {
                   type="button"
                   onClick={() => handleRemoveSkill(idx)}
                   aria-label={`Remove ${skill.name}`}
-                  className="text-slate-500 hover:text-rose-300 p-1 cursor-pointer"
+                  className="text-slate-300 hover:text-rose-300 p-1 cursor-pointer"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -222,11 +222,12 @@ export function ProfileView({ workspace, onSaveProfile }: ProfileViewProps) {
 
           <div className="flex flex-wrap gap-2">
             <input
+              aria-label="New skill name"
               type="text"
               value={newSkillName}
               onChange={(e) => setNewSkillName(e.target.value)}
               placeholder="Add skill (e.g., Docker)"
-              className="flex-1 min-w-[180px] rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-3.5 py-2 text-xs text-white focus:border-violet-500 focus:outline-none"
+              className="flex-1 min-w-[180px] rounded-xl border border-slate-600 bg-[#0A0F1F] px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:border-violet-400"
             />
             <input
               aria-label="New Skill Level"
@@ -235,14 +236,14 @@ export function ProfileView({ workspace, onSaveProfile }: ProfileViewProps) {
               max={100}
               value={newSkillLevel}
               onChange={(e) => setNewSkillLevel(e.target.value)}
-              className="w-20 rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-500 focus:outline-none"
+              className="w-20 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-400"
             />
             <button
               type="button"
               onClick={handleAddSkill}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800/70 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-600 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-800/70 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Skill
             </button>
           </div>

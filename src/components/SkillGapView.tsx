@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, BarChart3, Loader2, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowRight, BarChart3, Loader2, Sparkles } from 'lucide-react';
+import { ErrorBanner, WarningBanner } from './common/StatusBanner';
 import {
   Bar,
   BarChart,
@@ -38,43 +39,54 @@ export function SkillGapView({ workspace, onAnalyzeSkillGaps, onNavigate }: Skil
     setTargetRole(workspace.profile.careerGoal);
   }, [workspace.profile.careerGoal]);
 
-  const handleAnalyze = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setWarning(null);
-    setLoading(true);
-    try {
-      const res = await onAnalyzeSkillGaps({
-        targetRole: targetRole.trim() || workspace.profile.careerGoal,
-        skills: workspace.profile.skills.map((s) => ({ name: s.name, level: s.level })),
-      });
-      if (res.warning) {
-        setWarning(res.warning);
+  const handleAnalyze = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      setError(null);
+      setWarning(null);
+      setLoading(true);
+      try {
+        const res = await onAnalyzeSkillGaps({
+          targetRole: targetRole.trim() || workspace.profile.careerGoal,
+          skills: workspace.profile.skills.map((s) => ({ name: s.name, level: s.level })),
+        });
+        if (res.warning) {
+          setWarning(res.warning);
+        }
+      } catch (err) {
+        setError((err as Error).message || 'Could not run Skill Gap Analyzer.');
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError((err as Error).message || 'Could not run Skill Gap Analyzer.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const orderedGaps = [...workspace.skillGaps].sort(
-    (a, b) => (a.learningOrder ?? 99) - (b.learningOrder ?? 99)
-  );
-  const filteredGaps = orderedGaps.filter((g) =>
-    priorityFilter === 'All' ? true : g.priority === priorityFilter
+    },
+    [onAnalyzeSkillGaps, targetRole, workspace.profile.careerGoal, workspace.profile.skills]
   );
 
-  const missingSkills = orderedGaps.filter((g) => g.missing || g.currentLevel < 40);
-  const highPriorityCount = orderedGaps.filter((g) => g.priority === 'High').length;
-  const totalWeeks = orderedGaps.reduce((sum, g) => sum + (g.estimatedWeeks ?? 2), 0);
-  const avgMatchPct =
-    orderedGaps.length > 0
-      ? Math.round(
-          orderedGaps.reduce((sum, g) => sum + Math.min(100, (g.currentLevel / Math.max(1, g.targetLevel)) * 100), 0) /
-            orderedGaps.length
-        )
-      : 0;
+  const orderedGaps = useMemo(
+    () => [...workspace.skillGaps].sort((a, b) => (a.learningOrder ?? 99) - (b.learningOrder ?? 99)),
+    [workspace.skillGaps]
+  );
+
+  const filteredGaps = useMemo(
+    () => orderedGaps.filter((g) => (priorityFilter === 'All' ? true : g.priority === priorityFilter)),
+    [orderedGaps, priorityFilter]
+  );
+
+  const { missingSkills, highPriorityCount, totalWeeks, avgMatchPct } = useMemo(() => {
+    const missing = orderedGaps.filter((g) => g.missing || g.currentLevel < 40);
+    const highCount = orderedGaps.filter((g) => g.priority === 'High').length;
+    const weeks = orderedGaps.reduce((sum, g) => sum + (g.estimatedWeeks ?? 2), 0);
+    const match =
+      orderedGaps.length > 0
+        ? Math.round(
+            orderedGaps.reduce(
+              (sum, g) => sum + Math.min(100, (g.currentLevel / Math.max(1, g.targetLevel)) * 100),
+              0
+            ) / orderedGaps.length
+          )
+        : 0;
+    return { missingSkills: missing, highPriorityCount: highCount, totalWeeks: weeks, avgMatchPct: match };
+  }, [orderedGaps]);
 
   return (
     <div className="space-y-6">
@@ -104,14 +116,14 @@ export function SkillGapView({ workspace, onAnalyzeSkillGaps, onNavigate }: Skil
             type="text"
             value={targetRole}
             onChange={(e) => setTargetRole(e.target.value)}
-            className="w-60 rounded-xl border border-slate-700 bg-[#0A0F1F] px-3.5 py-2.5 text-xs text-white focus:border-violet-500 focus:outline-none"
+            className="w-60 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3.5 py-2.5 text-xs text-white focus:border-violet-400"
           />
           <button
             type="submit"
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-violet-500 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
             Analyze Skill Gaps
           </button>
         </form>
@@ -141,25 +153,15 @@ export function SkillGapView({ workspace, onAnalyzeSkillGaps, onNavigate }: Skil
         </div>
       </section>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {warning && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-          <span>{warning}</span>
-        </div>
-      )}
+      {error && <ErrorBanner className="text-sm">{error}</ErrorBanner>}
+      {warning && <WarningBanner>{warning}</WarningBanner>}
 
       {/* Recharts Interactive Radar / Bar Visualization */}
       <section className="surface-card rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
             <h3 className="font-display text-base font-semibold text-white">Skill Readiness Visualization</h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Compare current proficiency against target role benchmarks
               {chartType === 'radar' && filteredGaps.length > 0 && filteredGaps.length < 3
                 ? ' (showing bar view for fewer than 3 skills)'
@@ -168,35 +170,46 @@ export function SkillGapView({ workspace, onAnalyzeSkillGaps, onNavigate }: Skil
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
+            <div
+              role="group"
+              aria-label="Chart visualization mode"
+              className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700"
+            >
               <button
                 type="button"
+                aria-pressed={chartType === 'radar'}
                 onClick={() => setChartType('radar')}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  chartType === 'radar' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+                  chartType === 'radar' ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 Radar Chart
               </button>
               <button
                 type="button"
+                aria-pressed={chartType === 'bar'}
                 onClick={() => setChartType('bar')}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  chartType === 'bar' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+                  chartType === 'bar' ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 Bar Chart
               </button>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
+            <div
+              role="group"
+              aria-label="Filter skills by priority"
+              className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700"
+            >
               {(['All', 'High', 'Medium', 'Low'] as const).map((level) => (
                 <button
                   key={level}
                   type="button"
+                  aria-pressed={priorityFilter === level}
                   onClick={() => setPriorityFilter(level)}
                   className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    priorityFilter === level ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+                    priorityFilter === level ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {level}
@@ -206,63 +219,86 @@ export function SkillGapView({ workspace, onAnalyzeSkillGaps, onNavigate }: Skil
           </div>
         </div>
 
-        <div className="h-80 w-full">
+        <div role="region" aria-label="Skill Readiness Chart" className="h-80 w-full">
           {filteredGaps.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-sm text-slate-400">
+            <div className="h-full flex items-center justify-center text-sm text-slate-300">
               No skill gaps match the selected priority filter. Switch to All to inspect the full skill radar.
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              {chartType === 'radar' && filteredGaps.length >= 3 ? (
-                <RadarChart data={filteredGaps} outerRadius="74%">
-                  <PolarGrid stroke="rgba(148,163,184,0.18)" />
-                  <PolarAngleAxis dataKey="skill" stroke="#CBD5E1" fontSize={11} />
-                  <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#64748B" fontSize={10} />
-                  <Radar
-                    name="Target Role Bar"
-                    dataKey="targetLevel"
-                    stroke="#64748B"
-                    fill="#475569"
-                    fillOpacity={0.25}
-                  />
-                  <Radar
-                    name="Your Current Level"
-                    dataKey="currentLevel"
-                    stroke="#8B5CF6"
-                    fill="#8B5CF6"
-                    fillOpacity={0.45}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0F172A',
-                      border: '1px solid rgba(139,92,246,0.35)',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      color: '#F8FAFC',
-                    }}
-                  />
-                </RadarChart>
-              ) : (
-                <BarChart data={filteredGaps} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
-                  <XAxis dataKey="skill" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} unit="%" />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0F172A',
-                      border: '1px solid rgba(139,92,246,0.35)',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      color: '#F8FAFC',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar dataKey="currentLevel" name="Your Current Level" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="targetLevel" name="Target Role Bar" fill="#334155" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              )}
-            </ResponsiveContainer>
+            <>
+              <ResponsiveContainer width="100%" height="100%">
+                {chartType === 'radar' && filteredGaps.length >= 3 ? (
+                  <RadarChart data={filteredGaps} outerRadius="74%">
+                    <PolarGrid stroke="rgba(148,163,184,0.22)" />
+                    <PolarAngleAxis dataKey="skill" stroke="#E2E8F0" fontSize={11} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#94A3B8" fontSize={10} />
+                    <Radar
+                      name="Target Role Bar"
+                      dataKey="targetLevel"
+                      stroke="#94A3B8"
+                      fill="#475569"
+                      fillOpacity={0.28}
+                    />
+                    <Radar
+                      name="Your Current Level"
+                      dataKey="currentLevel"
+                      stroke="#8B5CF6"
+                      fill="#8B5CF6"
+                      fillOpacity={0.45}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0F172A',
+                        border: '1px solid rgba(139,92,246,0.35)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        color: '#F8FAFC',
+                      }}
+                    />
+                  </RadarChart>
+                ) : (
+                  <BarChart data={filteredGaps} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
+                    <XAxis dataKey="skill" stroke="#CBD5E1" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} unit="%" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0F172A',
+                        border: '1px solid rgba(139,92,246,0.35)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        color: '#F8FAFC',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar dataKey="currentLevel" name="Your Current Level" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="targetLevel" name="Target Role Bar" fill="#475569" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                )}
+              </ResponsiveContainer>
+              <table className="sr-only">
+                <caption>Current skill levels compared against target role requirements</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Skill</th>
+                    <th scope="col">Current Level</th>
+                    <th scope="col">Target Level</th>
+                    <th scope="col">Priority</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredGaps.map((g) => (
+                    <tr key={g.skill}>
+                      <td>{g.skill}</td>
+                      <td>{g.currentLevel}%</td>
+                      <td>{g.targetLevel}%</td>
+                      <td>{g.priority}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </div>
       </section>

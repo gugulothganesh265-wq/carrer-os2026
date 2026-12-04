@@ -1,15 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import {
-  AlertTriangle,
-  BookOpen,
-  Check,
-  Clock,
-  ExternalLink,
-  Loader2,
-  Map,
-  Sparkles,
-} from 'lucide-react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { BookOpen, Check, Clock, ExternalLink, Loader2, Map, Sparkles } from 'lucide-react';
 import type { StudentWorkspace } from '../types';
+import { ErrorBanner, WarningBanner } from './common/StatusBanner';
 
 interface RoadmapViewProps {
   workspace: StudentWorkspace;
@@ -31,48 +23,56 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
-  const allMilestones = workspace.roadmap.flatMap((p) => p.milestones);
-  const completedCount = allMilestones.filter((m) => m.completed).length;
-  const remainingHours = allMilestones
-    .filter((m) => !m.completed)
-    .reduce((sum, m) => sum + m.estimatedHours, 0);
+  const { allMilestones, completedCount, remainingHours } = useMemo(() => {
+    const milestones = workspace.roadmap.flatMap((p) => p.milestones);
+    const done = milestones.filter((m) => m.completed).length;
+    const hours = milestones.filter((m) => !m.completed).reduce((sum, m) => sum + m.estimatedHours, 0);
+    return { allMilestones: milestones, completedCount: done, remainingHours: hours };
+  }, [workspace.roadmap]);
 
-  const handleGenerate = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setWarning(null);
-    if (careerGoal.trim().length < 2) {
-      setError('Enter a target career goal to build a personalized roadmap.');
-      return;
-    }
-    setGenerating(true);
-    try {
-      const res = await onGenerateRoadmap({
-        careerGoal: careerGoal.trim(),
-        weeklyHours: Number(weeklyHours) || 10,
-        timeframeWeeks: Number(timeframeWeeks) || 9,
-      });
-      if (res.warning) {
-        setWarning(res.warning);
+  const handleGenerate = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      setError(null);
+      setWarning(null);
+      if (careerGoal.trim().length < 2) {
+        setError('Enter a target career goal to build a personalized roadmap.');
+        return;
       }
-    } catch (err) {
-      setError((err as Error).message || 'Could not generate roadmap.');
-    } finally {
-      setGenerating(false);
-    }
-  };
+      setGenerating(true);
+      try {
+        const res = await onGenerateRoadmap({
+          careerGoal: careerGoal.trim(),
+          weeklyHours: Number(weeklyHours) || 10,
+          timeframeWeeks: Number(timeframeWeeks) || 9,
+        });
+        if (res.warning) {
+          setWarning(res.warning);
+        }
+      } catch (err) {
+        setError((err as Error).message || 'Could not generate roadmap.');
+      } finally {
+        setGenerating(false);
+      }
+    },
+    [careerGoal, onGenerateRoadmap, timeframeWeeks, weeklyHours]
+  );
 
-  const handleMilestoneClick = async (id: string) => {
-    setBusyId(id);
-    try {
-      await onToggleMilestone(id);
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const handleMilestoneClick = useCallback(
+    async (id: string) => {
+      setBusyId(id);
+      try {
+        await onToggleMilestone(id);
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [onToggleMilestone]
+  );
 
-  const visiblePhases = workspace.roadmap.filter((phase) =>
-    levelFilter === 'All' ? true : phase.level === levelFilter
+  const visiblePhases = useMemo(
+    () => workspace.roadmap.filter((phase) => (levelFilter === 'All' ? true : phase.level === levelFilter)),
+    [levelFilter, workspace.roadmap]
   );
 
   return (
@@ -103,11 +103,11 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
               type="text"
               value={careerGoal}
               onChange={(e) => setCareerGoal(e.target.value)}
-              className="w-52 rounded-xl border border-slate-700 bg-[#0A0F1F] px-3 py-2 text-xs text-white focus:border-violet-500 focus:outline-none"
+              className="w-52 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3 py-2 text-xs text-white focus:border-violet-400"
             />
           </div>
           <div>
-            <label htmlFor="rm-hours" className="block text-xs text-slate-300 mb-1">
+            <label htmlFor="rm-hours" className="block text-xs text-slate-200 mb-1">
               Hrs / Week
             </label>
             <input
@@ -117,11 +117,11 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
               max={40}
               value={weeklyHours}
               onChange={(e) => setWeeklyHours(e.target.value)}
-              className="w-20 rounded-xl border border-slate-700 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-500 focus:outline-none"
+              className="w-20 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-400"
             />
           </div>
           <div>
-            <label htmlFor="rm-weeks" className="block text-xs text-slate-300 mb-1">
+            <label htmlFor="rm-weeks" className="block text-xs text-slate-200 mb-1">
               Weeks
             </label>
             <input
@@ -131,7 +131,7 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
               max={24}
               value={timeframeWeeks}
               onChange={(e) => setTimeframeWeeks(e.target.value)}
-              className="w-20 rounded-xl border border-slate-700 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-500 focus:outline-none"
+              className="w-20 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-400"
             />
           </div>
           <button
@@ -173,7 +173,14 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
         </div>
 
         <div className="pt-4">
-          <div className="h-2.5 w-full rounded-full bg-slate-900 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Overall Learning Roadmap Completion"
+            aria-valuenow={workspace.profile.learningProgress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2.5 w-full rounded-full bg-slate-900 overflow-hidden"
+          >
             <div
               className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-400 transition-all duration-300"
               style={{ width: `${workspace.profile.learningProgress}%` }}
@@ -182,28 +189,23 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
         </div>
       </section>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {warning && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-          <span>{warning}</span>
-        </div>
-      )}
+      {error && <ErrorBanner className="text-sm">{error}</ErrorBanner>}
+      {warning && <WarningBanner>{warning}</WarningBanner>}
 
       {/* Level Filter Tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-fit">
+      <div
+        role="group"
+        aria-label="Filter roadmap by difficulty level"
+        className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700 w-fit"
+      >
         {(['All', 'Beginner', 'Intermediate', 'Advanced'] as const).map((lvl) => (
           <button
             key={lvl}
             type="button"
+            aria-pressed={levelFilter === lvl}
             onClick={() => setLevelFilter(lvl)}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              levelFilter === lvl ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+              levelFilter === lvl ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
             }`}
           >
             {lvl === 'All' ? 'All Levels' : lvl}
@@ -263,14 +265,17 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
                       <button
                         type="button"
                         disabled={isBusy}
+                        aria-pressed={ms.completed}
+                        aria-label={`Toggle milestone ${ms.title}`}
                         onClick={() => void handleMilestoneClick(ms.id)}
                         className="flex items-start gap-3.5 text-left flex-1 min-w-0 cursor-pointer"
                       >
                         <span
+                          aria-hidden="true"
                           className={`mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                             ms.completed
                               ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                              : 'border-slate-600 bg-slate-900 text-transparent hover:border-violet-400'
+                              : 'border-slate-500 bg-slate-900 text-transparent hover:border-violet-400'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -278,14 +283,14 @@ export function RoadmapView({ workspace, onToggleMilestone, onGenerateRoadmap }:
                         <div className="min-w-0">
                           <p
                             className={`text-sm font-medium ${
-                              ms.completed ? 'line-through text-slate-500' : 'text-white'
+                              ms.completed ? 'line-through text-slate-300' : 'text-white'
                             }`}
                           >
                             {ms.title}
                           </p>
-                          <p className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-2">
+                          <p className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1 text-violet-300">
-                              <BookOpen className="h-3.5 w-3.5" />
+                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                               Free Resource: {ms.resource}
                             </span>
                           </p>

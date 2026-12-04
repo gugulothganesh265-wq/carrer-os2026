@@ -100,14 +100,19 @@ export function AssistantView({ workspace, onSendMessage, onResetChat, onNavigat
       </div>
 
       {warning && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-4 py-3 text-xs text-amber-200 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div role="status" className="rounded-xl border border-amber-400/50 bg-amber-950/40 px-4 py-3 text-xs text-amber-100 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
           <span>{warning}</span>
         </div>
       )}
 
       <div className="surface-card rounded-2xl p-6 flex flex-col min-h-[540px] justify-between">
-        <div className="space-y-5 overflow-y-auto max-h-[460px] pr-1">
+        <div
+          role="log"
+          aria-live="polite"
+          aria-label="AI Career Mentor conversation"
+          className="space-y-5 overflow-y-auto max-h-[460px] pr-1"
+        >
           {workspace.chatHistory.map((msg) => (
             <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
               <div
@@ -142,15 +147,15 @@ export function AssistantView({ workspace, onSendMessage, onResetChat, onNavigat
                 </div>
               )}
 
-              <span className="text-[11px] font-mono text-slate-500 mt-1.5 px-1 tabular-nums">
+              <span className="text-[11px] font-mono text-slate-300 mt-1.5 px-1 tabular-nums">
                 {msg.role === 'user' ? 'You' : 'Career OS Mentor'} · {msg.timestamp}
               </span>
             </div>
           ))}
 
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-violet-300 py-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div role="status" className="flex items-center gap-2 text-xs text-violet-300 py-2">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>Reviewing your roadmap, projects, skill gaps & deadlines...</span>
             </div>
           )}
@@ -159,19 +164,19 @@ export function AssistantView({ workspace, onSendMessage, onResetChat, onNavigat
 
         <div className="pt-5 mt-5 border-t border-slate-800/80 space-y-3">
           {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200">
+            <div role="alert" className="rounded-xl border border-rose-400/50 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-100">
               {error}
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Suggested mentoring prompts" className="flex flex-wrap gap-2">
             {SUGGESTED_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 disabled={loading}
                 onClick={() => void send(prompt)}
-                className="rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 hover:border-violet-400/50 hover:text-white transition-colors text-left cursor-pointer"
+                className="rounded-xl border border-slate-600 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-200 hover:border-violet-400/60 hover:text-white transition-colors text-left cursor-pointer"
               >
                 {prompt}
               </button>
@@ -180,11 +185,12 @@ export function AssistantView({ workspace, onSendMessage, onResetChat, onNavigat
 
           <form onSubmit={(e) => void handleSubmit(e)} className="flex gap-2.5">
             <input
+              aria-label="Ask your AI Career Mentor"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about your roadmap, skill gaps, projects, resume, or deadlines..."
-              className="flex-1 rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
+              className="flex-1 rounded-xl border border-slate-600 bg-[#0A0F1F] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:border-violet-400"
             />
             <button
               type="submit"

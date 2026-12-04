@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import crypto from 'crypto';
-import type { HackathonItem } from '../src/types';
+import type { HackathonItem } from '../src/types.ts';
 import {
   buildSeedHackathons,
   buildSeedInternships,
@@ -9,7 +9,7 @@ import {
   db,
   verifyPassword,
   verifySessionToken,
-} from './db';
+} from './db.ts';
 import {
   analyzeSkillGaps,
   askCareerAssistant,
@@ -29,11 +29,51 @@ import {
   generateTailoredResume,
   reviewResumeText,
   runCareerAssessment,
-} from './gemini';
+} from './gemini.ts';
+import { createRateLimiter } from './rateLimit.ts';
+import {
+  addTaskSchema,
+  assessmentSchema,
+  assistantMessageSchema,
+  generateProjectsSchema,
+  generateRoadmapSchema,
+  interviewEvaluateSchema,
+  interviewQuestionsSchema,
+  loginSchema,
+  opportunityActionSchema,
+  parseBody,
+  parseSafeParam,
+  profileUpdateSchema,
+  projectStatusSchema,
+  registerSchema,
+  resumeBuildSchema,
+  resumeReviewSchema,
+  sanitizeHttpUrl,
+  sanitizePlainText,
+  selectCareerGoalSchema,
+  skillGapSchema,
+} from './validation.ts';
 
 interface AuthedRequest extends Request {
   userId?: string;
 }
+
+const authLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+  message: 'Too many authentication attempts. Please wait a minute and try again.',
+  keyFn: (req) => `auth:${req.ip || 'unknown'}`,
+});
+
+const aiLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+  message: 'AI rate limit reached. Please wait a minute before sending more AI requests.',
+  keyFn: (req) => {
+    const authed = req as AuthedRequest;
+    return `ai:${authed.userId || 'anon'}:${req.ip || 'unknown'}`;
+  },
+});
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
@@ -42,6 +82,10 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
     return;
   }
   const token = authHeader.slice('Bearer '.length).trim();
+  if (!token || token.length > 1024) {
+    res.status(401).json({ error: 'Invalid session token.' });
+    return;
+  }
   const decoded = verifySessionToken(token);
   if (!decoded) {
     res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
@@ -56,12 +100,11 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
   next();
 }
 
-function handleAiError(res: Response, err: unknown): void {
-  const e = err as Error & { status?: number; statusCode?: number };
-  const status = e.statusCode || e.status || 500;
-  const message =
-    e.message || 'AI request failed. Verify GEMINI_API_KEY in Settings > Secrets and try again.';
-  res.status(status >= 400 && status < 600 ? status : 500).json({ error: message });
+function getSafeReason(err: unknown, fallback = 'External service unavailable'): string {
+  if (err instanceof Error && err.message) {
+    return sanitizePlainText(err.message, 160) || fallback;
+  }
+  return fallback;
 }
 
 export function createApiRouter(): express.Router {
@@ -72,30 +115,19 @@ export function createApiRouter(): express.Router {
   });
 
   // Auth routes
-  router.post('/auth/register', (req, res) => {
-    const { name, email, password, university, major, graduationYear, careerGoal } = req.body ?? {};
-    if (typeof name !== 'string' || name.trim().length < 2) {
-      res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
-      return;
-    }
-    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      res.status(400).json({ error: 'Please provide a valid email address.' });
-      return;
-    }
-    if (typeof password !== 'string' || password.length < 8) {
-      res.status(400).json({ error: 'Password must be at least 8 characters long.' });
-      return;
-    }
+  router.post('/auth/register', authLimiter, (req, res) => {
+    const parsed = parseBody(registerSchema, req.body, res);
+    if (!parsed) return;
 
     try {
       const user = db.createUser({
-        name: name.slice(0, 80),
-        email: email.slice(0, 120),
-        password,
-        university: typeof university === 'string' ? university.slice(0, 100) : undefined,
-        major: typeof major === 'string' ? major.slice(0, 100) : undefined,
-        graduationYear: typeof graduationYear === 'string' ? graduationYear.slice(0, 10) : undefined,
-        careerGoal: typeof careerGoal === 'string' ? careerGoal.slice(0, 80) : undefined,
+        name: parsed.name,
+        email: parsed.email,
+        password: parsed.password,
+        university: parsed.university,
+        major: parsed.major,
+        graduationYear: parsed.graduationYear,
+        careerGoal: parsed.careerGoal,
       });
       const token = createSessionToken(user.id, user.email);
       res.status(201).json({ token, workspace: user.workspace });
@@ -108,14 +140,12 @@ export function createApiRouter(): express.Router {
     }
   });
 
-  router.post('/auth/login', (req, res) => {
-    const { email, password } = req.body ?? {};
-    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
-      res.status(400).json({ error: 'Email and password are required.' });
-      return;
-    }
-    const user = db.getUserByEmail(email);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+  router.post('/auth/login', authLimiter, (req, res) => {
+    const parsed = parseBody(loginSchema, req.body, res);
+    if (!parsed) return;
+
+    const user = db.getUserByEmail(parsed.email);
+    if (!user || !verifyPassword(parsed.password, user.passwordHash)) {
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
@@ -123,13 +153,13 @@ export function createApiRouter(): express.Router {
     res.json({ token, workspace: user.workspace });
   });
 
-  router.post('/auth/demo', (_req, res) => {
+  router.post('/auth/demo', authLimiter, (_req, res) => {
     const demoUser = db.getDemoUser();
     const token = createSessionToken(demoUser.id, demoUser.email);
     res.json({ token, workspace: demoUser.workspace });
   });
 
-  // Workspace routes
+  // Workspace routes (authenticated & user-owned)
   router.get('/workspace', requireAuth, (req: AuthedRequest, res) => {
     const user = db.getUserById(req.userId!);
     if (!user) {
@@ -140,32 +170,27 @@ export function createApiRouter(): express.Router {
   });
 
   router.put('/profile', requireAuth, (req: AuthedRequest, res) => {
-    const { name, university, major, graduationYear, careerGoal, experienceLevel, bio, skills, interests } =
-      req.body ?? {};
+    const parsed = parseBody(profileUpdateSchema, req.body, res);
+    if (!parsed) return;
+
     try {
       const workspace = db.updateWorkspace(req.userId!, (ws) => {
-        if (typeof name === 'string' && name.trim().length >= 2) ws.profile.name = name.trim().slice(0, 80);
-        if (typeof university === 'string') ws.profile.university = university.trim().slice(0, 100);
-        if (typeof major === 'string') ws.profile.major = major.trim().slice(0, 100);
-        if (typeof graduationYear === 'string') ws.profile.graduationYear = graduationYear.trim().slice(0, 10);
-        if (typeof careerGoal === 'string' && careerGoal.trim()) ws.profile.careerGoal = careerGoal.trim().slice(0, 80);
-        if (typeof experienceLevel === 'string') ws.profile.experienceLevel = experienceLevel.trim().slice(0, 60);
-        if (typeof bio === 'string') ws.profile.bio = bio.trim().slice(0, 400);
-        if (Array.isArray(skills)) {
-          ws.profile.skills = skills
-            .filter((s) => s && typeof s.name === 'string')
-            .slice(0, 15)
-            .map((s) => ({
-              name: String(s.name).trim().slice(0, 50),
-              level: Math.min(100, Math.max(0, Number(s.level) || 50)),
-              category: typeof s.category === 'string' ? s.category.trim().slice(0, 40) : 'Core',
-            }));
+        if (parsed.name && parsed.name.length >= 2) ws.profile.name = parsed.name;
+        if (parsed.university !== undefined) ws.profile.university = parsed.university;
+        if (parsed.major !== undefined) ws.profile.major = parsed.major;
+        if (parsed.graduationYear !== undefined) ws.profile.graduationYear = parsed.graduationYear;
+        if (parsed.careerGoal && parsed.careerGoal.length >= 2) ws.profile.careerGoal = parsed.careerGoal;
+        if (parsed.experienceLevel !== undefined) ws.profile.experienceLevel = parsed.experienceLevel;
+        if (parsed.bio !== undefined) ws.profile.bio = parsed.bio;
+        if (parsed.skills !== undefined) {
+          ws.profile.skills = parsed.skills.map((s) => ({
+            name: s.name,
+            level: Math.min(100, Math.max(0, Math.round(s.level))),
+            category: s.category,
+          }));
         }
-        if (Array.isArray(interests)) {
-          ws.profile.interests = interests
-            .filter((i) => typeof i === 'string' && i.trim())
-            .slice(0, 12)
-            .map((i) => String(i).trim().slice(0, 40));
+        if (parsed.interests !== undefined) {
+          ws.profile.interests = parsed.interests;
         }
         ws.internships = computeInternshipMatchScores(ws.internships, ws.profile);
         ws.activities = [
@@ -188,28 +213,26 @@ export function createApiRouter(): express.Router {
 
   // Daily Tasks
   router.post('/tasks', requireAuth, (req: AuthedRequest, res) => {
-    const { title, category, estimatedMinutes, dueLabel } = req.body ?? {};
-    if (typeof title !== 'string' || title.trim().length < 2) {
-      res.status(400).json({ error: 'Task title must be at least 2 characters.' });
-      return;
-    }
+    const parsed = parseBody(addTaskSchema, req.body, res);
+    if (!parsed) return;
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       ws.tasks = [
         {
           id: `task-${crypto.randomUUID()}`,
-          title: title.trim().slice(0, 140),
-          category: typeof category === 'string' && category.trim() ? category.trim().slice(0, 30) : 'Learning',
-          estimatedMinutes: Math.min(240, Math.max(5, Number(estimatedMinutes) || 30)),
+          title: parsed.title,
+          category: parsed.category,
+          estimatedMinutes: parsed.estimatedMinutes,
           completed: false,
-          dueLabel: typeof dueLabel === 'string' && dueLabel.trim() ? dueLabel.trim().slice(0, 40) : 'Today',
+          dueLabel: parsed.dueLabel,
         },
-        ...ws.tasks,
+        ...ws.tasks.slice(0, 49),
       ];
       ws.activities = [
         {
           id: `act-${crypto.randomUUID()}`,
           title: 'Added Daily Task',
-          detail: title.trim().slice(0, 100),
+          detail: parsed.title.slice(0, 100),
           timestamp: 'Just now',
           type: 'task',
         },
@@ -221,7 +244,15 @@ export function createApiRouter(): express.Router {
   });
 
   router.patch('/tasks/:taskId/toggle', requireAuth, (req: AuthedRequest, res) => {
-    const { taskId } = req.params;
+    const taskId = parseSafeParam(req.params.taskId, res, 'task');
+    if (!taskId) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.tasks.some((t) => t.id === taskId)) {
+      res.status(404).json({ error: 'Task not found.' });
+      return;
+    }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       let toggledTitle = '';
       let nowDone = false;
@@ -251,7 +282,15 @@ export function createApiRouter(): express.Router {
   });
 
   router.delete('/tasks/:taskId', requireAuth, (req: AuthedRequest, res) => {
-    const { taskId } = req.params;
+    const taskId = parseSafeParam(req.params.taskId, res, 'task');
+    if (!taskId) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.tasks.some((t) => t.id === taskId)) {
+      res.status(404).json({ error: 'Task not found.' });
+      return;
+    }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       ws.tasks = ws.tasks.filter((t) => t.id !== taskId);
       return ws;
@@ -261,7 +300,18 @@ export function createApiRouter(): express.Router {
 
   // Roadmap Milestone Toggle
   router.patch('/roadmap/milestone/:milestoneId/toggle', requireAuth, (req: AuthedRequest, res) => {
-    const { milestoneId } = req.params;
+    const milestoneId = parseSafeParam(req.params.milestoneId, res, 'milestone');
+    if (!milestoneId) return;
+
+    const existing = db.getUserById(req.userId!);
+    const hasMilestone = existing?.workspace.roadmap.some((phase) =>
+      phase.milestones.some((ms) => ms.id === milestoneId)
+    );
+    if (!hasMilestone) {
+      res.status(404).json({ error: 'Roadmap milestone not found.' });
+      return;
+    }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       let matchedTitle = '';
       let nowDone = false;
@@ -302,9 +352,17 @@ export function createApiRouter(): express.Router {
     res.json({ workspace });
   });
 
-  // Save/bookmark and update status on projects
+  // Projects
   router.patch('/projects/:projectId/toggle-save', requireAuth, (req: AuthedRequest, res) => {
-    const { projectId } = req.params;
+    const projectId = parseSafeParam(req.params.projectId, res, 'project');
+    if (!projectId) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.projects.some((p) => p.id === projectId)) {
+      res.status(404).json({ error: 'Project not found.' });
+      return;
+    }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       ws.projects = ws.projects.map((p) => (p.id === projectId ? { ...p, saved: !p.saved } : p));
       return ws;
@@ -313,10 +371,15 @@ export function createApiRouter(): express.Router {
   });
 
   router.patch('/projects/:projectId/status', requireAuth, (req: AuthedRequest, res) => {
-    const { projectId } = req.params;
-    const { status } = req.body ?? {};
-    if (status !== 'not_started' && status !== 'in_progress' && status !== 'completed') {
-      res.status(400).json({ error: 'Invalid project status.' });
+    const projectId = parseSafeParam(req.params.projectId, res, 'project');
+    if (!projectId) return;
+
+    const parsed = parseBody(projectStatusSchema, req.body, res);
+    if (!parsed) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.projects.some((p) => p.id === projectId)) {
+      res.status(404).json({ error: 'Project not found.' });
       return;
     }
 
@@ -325,7 +388,7 @@ export function createApiRouter(): express.Router {
       ws.projects = ws.projects.map((p) => {
         if (p.id === projectId) {
           projectTitle = p.title;
-          return { ...p, status };
+          return { ...p, status: parsed.status };
         }
         return p;
       });
@@ -338,9 +401,9 @@ export function createApiRouter(): express.Router {
 
       if (projectTitle) {
         const label =
-          status === 'completed'
+          parsed.status === 'completed'
             ? 'Completed Portfolio Project'
-            : status === 'in_progress'
+            : parsed.status === 'in_progress'
               ? 'Started Portfolio Project'
               : 'Reset Portfolio Project';
         ws.activities = [
@@ -359,20 +422,27 @@ export function createApiRouter(): express.Router {
     res.json({ workspace });
   });
 
+  // Hackathons & Internships
   router.patch('/hackathons/:id/action', requireAuth, (req: AuthedRequest, res) => {
-    const { id } = req.params;
-    const { action } = req.body ?? {};
-    if (action !== 'bookmark' && action !== 'apply') {
-      res.status(400).json({ error: 'Invalid hackathon action.' });
+    const id = parseSafeParam(req.params.id, res, 'hackathon');
+    if (!id) return;
+
+    const parsed = parseBody(opportunityActionSchema, req.body, res);
+    if (!parsed) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.hackathons.some((h) => h.id === id)) {
+      res.status(404).json({ error: 'Hackathon not found.' });
       return;
     }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       let title = '';
       let nowActive = false;
       ws.hackathons = ws.hackathons.map((h) => {
         if (h.id === id) {
           title = h.title;
-          if (action === 'bookmark') {
+          if (parsed.action === 'bookmark') {
             nowActive = !h.bookmarked;
             return { ...h, bookmarked: nowActive };
           }
@@ -389,7 +459,7 @@ export function createApiRouter(): express.Router {
           {
             id: `act-${crypto.randomUUID()}`,
             title:
-              action === 'apply'
+              parsed.action === 'apply'
                 ? nowActive
                   ? 'Registered for Hackathon'
                   : 'Unmarked Hackathon Registration'
@@ -408,7 +478,7 @@ export function createApiRouter(): express.Router {
     res.json({ workspace });
   });
 
-  router.post('/hackathons/refresh', requireAuth, async (req: AuthedRequest, res) => {
+  router.post('/hackathons/refresh', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
@@ -424,7 +494,7 @@ export function createApiRouter(): express.Router {
         headers: { Accept: 'application/json', 'User-Agent': 'CareerOS/1.0' },
       });
       if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
+        throw new Error(`Feed HTTP ${resp.status}`);
       }
       const data = (await resp.json()) as {
         hackathons?: Array<{
@@ -434,22 +504,22 @@ export function createApiRouter(): express.Router {
           displayed_location?: { location?: string };
           submission_period_dates?: string;
           url?: string;
-          open_state?: string;
           themes?: Array<{ name?: string }>;
           prize_amount?: string;
         }>;
       };
       const rawList = Array.isArray(data.hackathons) ? data.hackathons : [];
       liveListings = rawList
-        .filter((item) => item.title && item.url && item.url.startsWith('https://'))
-        .slice(0, 4)
-        .map((item, idx) => {
-          const cleanPrize = String(item.prize_amount || '$10,000+ in prizes')
-            .replace(/<[^>]*>/g, '')
-            .trim();
-          const locationLabel = item.displayed_location?.location || 'Online';
+        .map((item, idx): HackathonItem | null => {
+          const safeUrl = sanitizeHttpUrl(item.url);
+          if (!item.title || !safeUrl) return null;
+
+          const cleanPrize = sanitizePlainText(String(item.prize_amount || '$10,000+ in prizes'), 80);
+          const locationLabel = sanitizePlainText(item.displayed_location?.location || 'Online', 80);
           const isOnline = locationLabel.toLowerCase().includes('online');
-          const themeNames = (item.themes || []).map((t) => t.name || '').filter(Boolean);
+          const themeNames = (item.themes || [])
+            .map((t) => sanitizePlainText(t.name || '', 30))
+            .filter(Boolean);
           const joinedThemes = themeNames.join(' ').toLowerCase();
           const domain: HackathonItem['domain'] = joinedThemes.includes('ai') || joinedThemes.includes('machine')
             ? 'AI/ML'
@@ -458,13 +528,14 @@ export function createApiRouter(): express.Router {
               : joinedThemes.includes('web')
                 ? 'Web/Full-Stack'
                 : 'Open Innovation';
+
           return {
             id: `live-devpost-${item.id || idx}`,
-            title: String(item.title).slice(0, 120),
-            organizer: String(item.organization_name || 'Devpost Organizer').slice(0, 80),
+            title: sanitizePlainText(String(item.title), 120),
+            organizer: sanitizePlainText(String(item.organization_name || 'Devpost Organizer'), 80),
             mode: isOnline ? 'Online' : 'Hybrid',
-            location: locationLabel.slice(0, 80),
-            dateLabel: String(item.submission_period_dates || 'Upcoming 2026–2027').slice(0, 60),
+            location: locationLabel || 'Online',
+            dateLabel: sanitizePlainText(String(item.submission_period_dates || 'Upcoming 2026–2027'), 60),
             deadline: 'See Event Page',
             daysLeft: 14 + idx * 5,
             prizePool: cleanPrize || 'Prizes & Recognition',
@@ -472,14 +543,16 @@ export function createApiRouter(): express.Router {
             domain,
             themes: themeNames.length > 0 ? themeNames.slice(0, 3) : [domain, 'Software'],
             matchScore: Math.max(76, 92 - idx * 3),
-            registrationUrl: String(item.url),
-            sourceType: 'live' as const,
+            registrationUrl: safeUrl,
+            sourceType: 'live',
             bookmarked: false,
             applied: false,
           };
-        });
+        })
+        .filter((x): x is HackathonItem => x !== null)
+        .slice(0, 4);
     } catch (err) {
-      const reason = (err as Error).message || 'External feed unreachable';
+      const reason = getSafeReason(err, 'External feed unreachable');
       warning = `Live hackathon feed unavailable (${reason}). Showing labeled sample upcoming hackathons.`;
     }
 
@@ -511,19 +584,25 @@ export function createApiRouter(): express.Router {
   });
 
   router.patch('/internships/:id/action', requireAuth, (req: AuthedRequest, res) => {
-    const { id } = req.params;
-    const { action } = req.body ?? {};
-    if (action !== 'bookmark' && action !== 'apply') {
-      res.status(400).json({ error: 'Invalid internship action.' });
+    const id = parseSafeParam(req.params.id, res, 'internship');
+    if (!id) return;
+
+    const parsed = parseBody(opportunityActionSchema, req.body, res);
+    if (!parsed) return;
+
+    const existing = db.getUserById(req.userId!);
+    if (!existing || !existing.workspace.internships.some((i) => i.id === id)) {
+      res.status(404).json({ error: 'Internship not found.' });
       return;
     }
+
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       let label = '';
       let nowActive = false;
       ws.internships = ws.internships.map((item) => {
         if (item.id === id) {
           label = `${item.role} at ${item.company}`;
-          if (action === 'bookmark') {
+          if (parsed.action === 'bookmark') {
             nowActive = !item.bookmarked;
             return { ...item, bookmarked: nowActive };
           }
@@ -540,7 +619,7 @@ export function createApiRouter(): express.Router {
           {
             id: `act-${crypto.randomUUID()}`,
             title:
-              action === 'apply'
+              parsed.action === 'apply'
                 ? nowActive
                   ? 'Logged Internship Application'
                   : 'Unmarked Internship Application'
@@ -578,68 +657,26 @@ export function createApiRouter(): express.Router {
     });
   });
 
-  // Server-Side Gemini AI Routes
-  router.post('/ai/assessment', requireAuth, async (req: AuthedRequest, res) => {
-    const {
-      interests,
-      strengths,
-      weaknesses,
-      educationLevel,
-      branch,
-      careerGoals,
-      preferredWorkStyle,
-      currentSkills,
-    } = req.body ?? {};
-
-    if (!Array.isArray(interests) || interests.length === 0) {
-      res.status(400).json({ error: 'Please select at least one interest area.' });
-      return;
-    }
-    if (!Array.isArray(strengths) || strengths.length === 0) {
-      res.status(400).json({ error: 'Please provide at least one personal or technical strength.' });
-      return;
-    }
-    if (!Array.isArray(weaknesses) || weaknesses.length === 0) {
-      res.status(400).json({ error: 'Please provide at least one growth area or weakness.' });
-      return;
-    }
-    if (typeof educationLevel !== 'string' || !educationLevel.trim() || typeof branch !== 'string' || !branch.trim()) {
-      res.status(400).json({ error: 'Please specify your education level and academic branch/major.' });
-      return;
-    }
-    if (typeof careerGoals !== 'string' || careerGoals.trim().length < 2) {
-      res.status(400).json({ error: 'Please describe your target career goal.' });
-      return;
-    }
-
-    const input = {
-      interests: interests.map((x) => String(x).trim()).filter(Boolean).slice(0, 12),
-      strengths: strengths.map((x) => String(x).trim()).filter(Boolean).slice(0, 10),
-      weaknesses: weaknesses.map((x) => String(x).trim()).filter(Boolean).slice(0, 10),
-      educationLevel: educationLevel.trim().slice(0, 60),
-      branch: branch.trim().slice(0, 80),
-      careerGoals: careerGoals.trim().slice(0, 140),
-      preferredWorkStyle: String(preferredWorkStyle || 'Product-focused engineering team').slice(0, 100),
-      currentSkills: Array.isArray(currentSkills)
-        ? currentSkills.map((x) => String(x).trim()).filter(Boolean).slice(0, 15)
-        : [],
-    };
+  // Server-Side Gemini AI Routes (Authenticated + Rate-Limited + Zod-Validated)
+  router.post('/ai/assessment', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(assessmentSchema, req.body, res);
+    if (!parsed) return;
 
     let result;
     let warning: string | undefined;
 
     try {
-      result = await runCareerAssessment(input);
+      result = await runCareerAssessment(parsed);
     } catch (err) {
-      const reason = (err as Error).message || 'External Gemini service is currently unavailable.';
+      const reason = getSafeReason(err, 'External Gemini service is currently unavailable.');
       warning = `Live Gemini analysis failed (${reason}). Showing labeled sample career results so you can still compare paths and pick a goal.`;
-      result = buildSampleAssessmentFallback(input, reason);
+      result = buildSampleAssessmentFallback(parsed, reason);
     }
 
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
       ws.lastAssessment = result;
       ws.profile.interests = result.identifiedInterests.slice(0, 8);
-      ws.profile.major = `${input.educationLevel} · ${input.branch}`;
+      ws.profile.major = `${parsed.educationLevel} · ${parsed.branch}`;
       ws.achievements = ws.achievements.map((a) =>
         a.id === 'ach-1' ? { ...a, earned: true, earnedDate: a.earnedDate || 'Today' } : a
       );
@@ -647,7 +684,7 @@ export function createApiRouter(): express.Router {
         {
           id: `act-${crypto.randomUUID()}`,
           title: result.isSampleFallback ? 'Ran Sample Career Assessment' : 'Completed AI Career Assessment',
-          detail: `Top match: ${result.recommendedRoles[0]?.role || input.careerGoals} (${result.recommendedRoles[0]?.fitScore || 88}% fit)`,
+          detail: `Top match: ${result.recommendedRoles[0]?.role || parsed.careerGoals} (${result.recommendedRoles[0]?.fitScore || 88}% fit)`,
           timestamp: 'Just now',
           type: 'assessment',
         },
@@ -659,14 +696,10 @@ export function createApiRouter(): express.Router {
     res.json({ result, workspace, warning });
   });
 
-  router.post('/career-goal/select', requireAuth, async (req: AuthedRequest, res) => {
-    const { careerGoal, generateRoadmap = true, weeklyHours = 10 } = req.body ?? {};
-    if (typeof careerGoal !== 'string' || careerGoal.trim().length < 2) {
-      res.status(400).json({ error: 'Please select a valid career goal.' });
-      return;
-    }
+  router.post('/career-goal/select', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(selectCareerGoalSchema, req.body, res);
+    if (!parsed) return;
 
-    const selectedGoal = careerGoal.trim().slice(0, 100);
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
@@ -676,33 +709,33 @@ export function createApiRouter(): express.Router {
     let nextRoadmap = user.workspace.roadmap;
     let warning: string | undefined;
 
-    if (generateRoadmap) {
+    if (parsed.generateRoadmap) {
       try {
         nextRoadmap = await generateLearningRoadmap({
-          careerGoal: selectedGoal,
-          weeklyHours: Math.min(40, Math.max(3, Number(weeklyHours) || 10)),
+          careerGoal: parsed.careerGoal,
+          weeklyHours: parsed.weeklyHours,
           timeframeWeeks: 9,
           currentSkills: user.workspace.profile.skills.map((s) => s.name),
         });
       } catch (err) {
-        const reason = (err as Error).message || 'Gemini service unavailable.';
-        warning = `Goal updated to ${selectedGoal}. Live Gemini roadmap generation failed (${reason}); loaded a structured sample roadmap with free resources instead.`;
-        nextRoadmap = buildSampleRoadmapFallback(selectedGoal, 9);
+        const reason = getSafeReason(err, 'Gemini service unavailable.');
+        warning = `Goal updated to ${parsed.careerGoal}. Live Gemini roadmap generation failed (${reason}); loaded a structured sample roadmap with free resources instead.`;
+        nextRoadmap = buildSampleRoadmapFallback(parsed.careerGoal, 9);
       }
     }
 
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
-      ws.profile.careerGoal = selectedGoal;
-      if (generateRoadmap) {
+      ws.profile.careerGoal = parsed.careerGoal;
+      if (parsed.generateRoadmap) {
         ws.roadmap = nextRoadmap;
       }
       ws.activities = [
         {
           id: `act-${crypto.randomUUID()}`,
           title: 'Selected Primary Career Goal',
-          detail: generateRoadmap
-            ? `${selectedGoal} · Personalized 3-level roadmap generated`
-            : selectedGoal,
+          detail: parsed.generateRoadmap
+            ? `${parsed.careerGoal} · Personalized 3-level roadmap generated`
+            : parsed.careerGoal,
           timestamp: 'Just now',
           type: 'roadmap',
         },
@@ -714,32 +747,31 @@ export function createApiRouter(): express.Router {
     res.json({ workspace, warning });
   });
 
-  router.post('/ai/roadmap', requireAuth, async (req: AuthedRequest, res) => {
-    const { careerGoal, weeklyHours, timeframeWeeks } = req.body ?? {};
+  router.post('/ai/roadmap', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(generateRoadmapSchema, req.body, res);
+    if (!parsed) return;
+
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
 
-    const goal = String(careerGoal || user.workspace.profile.careerGoal).trim();
-    const weeks = Math.min(24, Math.max(4, Number(timeframeWeeks) || 9));
-    const hours = Math.min(40, Math.max(3, Number(weeklyHours) || 10));
-
+    const goal = parsed.careerGoal || user.workspace.profile.careerGoal;
     let phases;
     let warning: string | undefined;
 
     try {
       phases = await generateLearningRoadmap({
         careerGoal: goal,
-        weeklyHours: hours,
-        timeframeWeeks: weeks,
+        weeklyHours: parsed.weeklyHours,
+        timeframeWeeks: parsed.timeframeWeeks,
         currentSkills: user.workspace.profile.skills.map((s) => s.name),
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini roadmap generation failed (${reason}). Loaded a structured sample roadmap for ${goal} with free resources.`;
-      phases = buildSampleRoadmapFallback(goal, weeks);
+      phases = buildSampleRoadmapFallback(goal, parsed.timeframeWeeks);
     }
 
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
@@ -760,17 +792,19 @@ export function createApiRouter(): express.Router {
     res.json({ workspace, warning });
   });
 
-  router.post('/ai/skill-gap', requireAuth, async (req: AuthedRequest, res) => {
-    const { targetRole, skills } = req.body ?? {};
+  router.post('/ai/skill-gap', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(skillGapSchema, req.body, res);
+    if (!parsed) return;
+
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
 
-    const role = String(targetRole || user.workspace.profile.careerGoal).trim();
+    const role = parsed.targetRole || user.workspace.profile.careerGoal;
     const effectiveSkills =
-      Array.isArray(skills) && skills.length > 0 ? skills : user.workspace.profile.skills;
+      parsed.skills && parsed.skills.length > 0 ? parsed.skills : user.workspace.profile.skills;
 
     let skillGaps;
     let warning: string | undefined;
@@ -781,7 +815,7 @@ export function createApiRouter(): express.Router {
         skills: effectiveSkills,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini skill gap analysis failed (${reason}). Showing labeled sample skill gap results for ${role}.`;
       skillGaps = buildSampleSkillGapFallback(role, effectiveSkills);
     }
@@ -803,16 +837,18 @@ export function createApiRouter(): express.Router {
     res.json({ workspace, warning });
   });
 
-  router.post('/ai/projects', requireAuth, async (req: AuthedRequest, res) => {
-    const { careerGoal, focusTopic } = req.body ?? {};
+  router.post('/ai/projects', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(generateProjectsSchema, req.body, res);
+    if (!parsed) return;
+
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
 
-    const goal = String(careerGoal || user.workspace.profile.careerGoal).trim();
-    const topic = String(focusTopic || 'Production Full-Stack & AI Systems').trim();
+    const goal = parsed.careerGoal || user.workspace.profile.careerGoal;
+    const topic = parsed.focusTopic || 'Production Full-Stack & AI Systems';
 
     let ideas;
     let warning: string | undefined;
@@ -825,7 +861,7 @@ export function createApiRouter(): express.Router {
         focusTopic: topic,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini project generation failed (${reason}). Showing labeled sample project recommendations for ${goal}.`;
       ideas = buildSampleProjectsFallback(
         goal,
@@ -860,17 +896,17 @@ export function createApiRouter(): express.Router {
     res.json({ workspace, warning });
   });
 
-  router.post('/ai/resume-build', requireAuth, async (req: AuthedRequest, res) => {
-    const { targetRole, highlightNote } = req.body ?? {};
+  router.post('/ai/resume-build', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(resumeBuildSchema, req.body, res);
+    if (!parsed) return;
+
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
 
-    const goal = String(targetRole || user.workspace.profile.careerGoal).trim().slice(0, 100);
-    const note = typeof highlightNote === 'string' ? highlightNote.trim().slice(0, 400) : undefined;
-
+    const goal = parsed.targetRole || user.workspace.profile.careerGoal;
     let resume;
     let warning: string | undefined;
 
@@ -878,10 +914,10 @@ export function createApiRouter(): express.Router {
       resume = await generateTailoredResume({
         workspace: user.workspace,
         targetRole: goal,
-        highlightNote: note,
+        highlightNote: parsed.highlightNote,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini resume builder failed (${reason}). Loaded a sample ATS resume draft from your profile and projects.`;
       resume = buildSampleResumeFallback(user.workspace, goal);
     }
@@ -904,28 +940,22 @@ export function createApiRouter(): express.Router {
     res.json({ resume, workspace, warning });
   });
 
-  router.post('/ai/resume-review', requireAuth, async (req: AuthedRequest, res) => {
-    const { targetRole, resumeText } = req.body ?? {};
-    if (typeof resumeText !== 'string' || resumeText.trim().length < 40) {
-      res.status(400).json({ error: 'Provide at least 40 characters of resume text or upload a text resume file.' });
-      return;
-    }
-
-    const role = String(targetRole || 'Software Engineering Intern').trim().slice(0, 100);
-    const cleanText = resumeText.trim().slice(0, 6000);
+  router.post('/ai/resume-review', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(resumeReviewSchema, req.body, res);
+    if (!parsed) return;
 
     let review;
     let warning: string | undefined;
 
     try {
       review = await reviewResumeText({
-        targetRole: role,
-        resumeText: cleanText,
+        targetRole: parsed.targetRole,
+        resumeText: parsed.resumeText,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini resume audit failed (${reason}). Showing labeled sample ATS feedback.`;
-      review = buildSampleResumeReviewFallback(role, cleanText);
+      review = buildSampleResumeReviewFallback(parsed.targetRole, parsed.resumeText);
     }
 
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
@@ -944,51 +974,44 @@ export function createApiRouter(): express.Router {
     res.json({ review, workspace, warning });
   });
 
-  router.post('/ai/interview-questions', requireAuth, async (req: AuthedRequest, res) => {
-    const { targetRole, focusArea } = req.body ?? {};
-    const role = String(targetRole || 'Full-Stack AI Engineer').trim().slice(0, 100);
-    const focus = String(focusArea || 'Full-stack architecture, React, and problem solving').trim().slice(0, 200);
+  router.post('/ai/interview-questions', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(interviewQuestionsSchema, req.body, res);
+    if (!parsed) return;
 
     let pack;
     let warning: string | undefined;
 
     try {
       pack = await generateInterviewQuestions({
-        targetRole: role,
-        focusArea: focus,
+        targetRole: parsed.targetRole,
+        focusArea: parsed.focusArea,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
-      warning = `Live Gemini question generation failed (${reason}). Loaded labeled sample practice questions for ${role}.`;
-      pack = buildSampleInterviewPackFallback(role, focus);
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
+      warning = `Live Gemini question generation failed (${reason}). Loaded labeled sample practice questions for ${parsed.targetRole}.`;
+      pack = buildSampleInterviewPackFallback(parsed.targetRole, parsed.focusArea);
     }
 
     res.json({ pack, warning });
   });
 
-  router.post('/ai/interview-evaluate', requireAuth, async (req: AuthedRequest, res) => {
-    const { question, answer, targetRole } = req.body ?? {};
-    if (typeof question !== 'string' || typeof answer !== 'string' || answer.trim().length < 20) {
-      res.status(400).json({ error: 'Please write at least 20 characters for your interview answer.' });
-      return;
-    }
-
-    const role = String(targetRole || 'Full-Stack AI Engineer').trim().slice(0, 100);
-    const cleanAnswer = answer.trim().slice(0, 4000);
+  router.post('/ai/interview-evaluate', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(interviewEvaluateSchema, req.body, res);
+    if (!parsed) return;
 
     let feedback;
     let warning: string | undefined;
 
     try {
       feedback = await evaluateInterviewAnswer({
-        question: question.trim().slice(0, 600),
-        answer: cleanAnswer,
-        targetRole: role,
+        question: parsed.question,
+        answer: parsed.answer,
+        targetRole: parsed.targetRole,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini answer evaluation failed (${reason}). Showing labeled sample interview feedback.`;
-      feedback = buildSampleInterviewFeedbackFallback(role, cleanAnswer);
+      feedback = buildSampleInterviewFeedbackFallback(parsed.targetRole, parsed.answer);
     }
 
     const workspace = db.updateWorkspace(req.userId!, (ws) => {
@@ -1012,31 +1035,28 @@ export function createApiRouter(): express.Router {
     res.json({ feedback, workspace, warning });
   });
 
-  router.post('/ai/assistant', requireAuth, async (req: AuthedRequest, res) => {
-    const { message } = req.body ?? {};
-    if (typeof message !== 'string' || message.trim().length < 2) {
-      res.status(400).json({ error: 'Please enter a message.' });
-      return;
-    }
+  router.post('/ai/assistant', requireAuth, aiLimiter, async (req: AuthedRequest, res) => {
+    const parsed = parseBody(assistantMessageSchema, req.body, res);
+    if (!parsed) return;
+
     const user = db.getUserById(req.userId!);
     if (!user) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
 
-    const cleanMessage = message.trim().slice(0, 1500);
     let result;
     let warning: string | undefined;
 
     try {
       result = await askCareerAssistant({
         workspace: user.workspace,
-        message: cleanMessage,
+        message: parsed.message,
       });
     } catch (err) {
-      const reason = (err as Error).message || 'Gemini service unavailable.';
+      const reason = getSafeReason(err, 'Gemini service unavailable.');
       warning = `Live Gemini mentor unavailable (${reason}). Generated a sample context-aware response from your workspace data.`;
-      result = buildSampleAssistantFallback(user.workspace, cleanMessage);
+      result = buildSampleAssistantFallback(user.workspace, parsed.message);
     }
 
     const nowLabel = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -1046,7 +1066,7 @@ export function createApiRouter(): express.Router {
         {
           id: `msg-${crypto.randomUUID()}`,
           role: 'user' as const,
-          content: cleanMessage,
+          content: parsed.message,
           timestamp: nowLabel,
         },
         {

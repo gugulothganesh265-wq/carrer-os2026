@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Award,
@@ -50,81 +50,108 @@ export function DashboardView({
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
-  const completedTasksCount = tasks.filter((t) => t.completed).length;
-  const totalWeeklyHours = weeklyProgress.reduce((sum, d) => sum + d.hours, 0).toFixed(1);
-  const totalWeeklyTasks = weeklyProgress.reduce((sum, d) => sum + d.tasksCompleted, 0);
+  const completedTasksCount = useMemo(() => tasks.filter((t) => t.completed).length, [tasks]);
+  const totalWeeklyHours = useMemo(
+    () => weeklyProgress.reduce((sum, d) => sum + d.hours, 0).toFixed(1),
+    [weeklyProgress]
+  );
+  const totalWeeklyTasks = useMemo(
+    () => weeklyProgress.reduce((sum, d) => sum + d.tasksCompleted, 0),
+    [weeklyProgress]
+  );
+  const skillBaselinePct = useMemo(
+    () => Math.round(profile.skills.reduce((a, b) => a + b.level, 0) / Math.max(1, profile.skills.length)),
+    [profile.skills]
+  );
 
-  const topGap = skillGaps.find((g) => g.priority === 'High') || skillGaps[0];
-  const urgentInternship = [...internships].sort((a, b) => a.daysLeft - b.daysLeft)[0];
+  const topGap = useMemo(() => skillGaps.find((g) => g.priority === 'High') || skillGaps[0], [skillGaps]);
+  const urgentInternship = useMemo(
+    () => [...internships].sort((a, b) => a.daysLeft - b.daysLeft)[0],
+    [internships]
+  );
+  const earnedBadgesCount = useMemo(() => achievements.filter((a) => a.earned).length, [achievements]);
 
-  const smartNotifications = [
-    ...internships.map((i) => ({
-      id: `notif-${i.id}`,
-      title: `${i.company} · ${i.role}`,
-      daysLeft: i.daysLeft,
-      deadline: i.deadline,
-      kind: 'Internship' as const,
-      tracked: i.bookmarked || i.applied,
-      statusTag: i.applied ? 'Applied' : i.bookmarked ? 'Bookmarked' : 'Recommended',
-      route: 'internships' as AppRoute,
-    })),
-    ...hackathons.map((h) => ({
-      id: `notif-${h.id}`,
-      title: h.title,
-      daysLeft: h.daysLeft,
-      deadline: h.deadline,
-      kind: 'Hackathon' as const,
-      tracked: h.bookmarked || h.applied,
-      statusTag: h.applied ? 'Registered' : h.bookmarked ? 'Bookmarked' : 'Upcoming',
-      route: 'hackathons' as AppRoute,
-    })),
-  ]
-    .sort((a, b) => {
-      if (a.tracked !== b.tracked) return a.tracked ? -1 : 1;
-      return a.daysLeft - b.daysLeft;
-    })
-    .slice(0, 4);
+  const smartNotifications = useMemo(
+    () =>
+      [
+        ...internships.map((i) => ({
+          id: `notif-${i.id}`,
+          title: `${i.company} · ${i.role}`,
+          daysLeft: i.daysLeft,
+          deadline: i.deadline,
+          kind: 'Internship' as const,
+          tracked: i.bookmarked || i.applied,
+          statusTag: i.applied ? 'Applied' : i.bookmarked ? 'Bookmarked' : 'Recommended',
+          route: 'internships' as AppRoute,
+        })),
+        ...hackathons.map((h) => ({
+          id: `notif-${h.id}`,
+          title: h.title,
+          daysLeft: h.daysLeft,
+          deadline: h.deadline,
+          kind: 'Hackathon' as const,
+          tracked: h.bookmarked || h.applied,
+          statusTag: h.applied ? 'Registered' : h.bookmarked ? 'Bookmarked' : 'Upcoming',
+          route: 'hackathons' as AppRoute,
+        })),
+      ]
+        .sort((a, b) => {
+          if (a.tracked !== b.tracked) return a.tracked ? -1 : 1;
+          return a.daysLeft - b.daysLeft;
+        })
+        .slice(0, 4),
+    [hackathons, internships]
+  );
 
-  const handleTaskSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setTaskError(null);
-    if (newTaskTitle.trim().length < 2) {
-      setTaskError('Enter a task title of at least 2 characters.');
-      return;
-    }
-    setTaskSubmitting(true);
-    try {
-      await onAddTask({
-        title: newTaskTitle.trim(),
-        category: newTaskCategory,
-        estimatedMinutes: Number(newTaskMinutes) || 30,
-        dueLabel: 'Today',
-      });
-      setNewTaskTitle('');
-    } catch (err) {
-      setTaskError((err as Error).message || 'Could not add task.');
-    } finally {
-      setTaskSubmitting(false);
-    }
-  };
+  const handleTaskSubmit = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      setTaskError(null);
+      if (newTaskTitle.trim().length < 2) {
+        setTaskError('Enter a task title of at least 2 characters.');
+        return;
+      }
+      setTaskSubmitting(true);
+      try {
+        await onAddTask({
+          title: newTaskTitle.trim(),
+          category: newTaskCategory,
+          estimatedMinutes: Number(newTaskMinutes) || 30,
+          dueLabel: 'Today',
+        });
+        setNewTaskTitle('');
+      } catch (err) {
+        setTaskError((err as Error).message || 'Could not add task.');
+      } finally {
+        setTaskSubmitting(false);
+      }
+    },
+    [newTaskCategory, newTaskMinutes, newTaskTitle, onAddTask]
+  );
 
-  const handleToggle = async (id: string) => {
-    setBusyTaskId(id);
-    try {
-      await onToggleTask(id);
-    } finally {
-      setBusyTaskId(null);
-    }
-  };
+  const handleToggle = useCallback(
+    async (id: string) => {
+      setBusyTaskId(id);
+      try {
+        await onToggleTask(id);
+      } finally {
+        setBusyTaskId(null);
+      }
+    },
+    [onToggleTask]
+  );
 
-  const handleDelete = async (id: string) => {
-    setBusyTaskId(id);
-    try {
-      await onDeleteTask(id);
-    } finally {
-      setBusyTaskId(null);
-    }
-  };
+  const handleDelete = useCallback(
+    async (id: string) => {
+      setBusyTaskId(id);
+      try {
+        await onDeleteTask(id);
+      } finally {
+        setBusyTaskId(null);
+      }
+    },
+    [onDeleteTask]
+  );
 
   return (
     <div className="space-y-6">
@@ -175,7 +202,14 @@ export function DashboardView({
                 {profile.learningProgress}% complete
               </span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-900/90 overflow-hidden">
+            <div
+              role="progressbar"
+              aria-label="Learning Roadmap Completion"
+              aria-valuenow={profile.learningProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2.5 w-full rounded-full bg-slate-900/90 overflow-hidden"
+            >
               <div
                 className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-400 transition-all duration-300"
                 style={{ width: `${profile.learningProgress}%` }}
@@ -219,12 +253,7 @@ export function DashboardView({
           <div className="mt-5 pt-4 border-t border-slate-800/80 space-y-2 text-xs text-slate-300">
             <div className="flex items-center justify-between">
               <span>Skill Baseline</span>
-              <span className="font-mono tabular-nums text-white">
-                {Math.round(
-                  profile.skills.reduce((a, b) => a + b.level, 0) / Math.max(1, profile.skills.length)
-                )}
-                %
-              </span>
+              <span className="font-mono tabular-nums text-white">{skillBaselinePct}%</span>
             </div>
             <div className="flex items-center justify-between">
               <span>Roadmap Progress</span>
@@ -336,25 +365,26 @@ export function DashboardView({
             </div>
 
             {taskError && (
-              <div className="mb-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+              <div role="alert" className="mb-3 rounded-xl border border-rose-400/50 bg-rose-950/50 px-3 py-2 text-xs text-rose-100">
                 {taskError}
               </div>
             )}
 
             <form onSubmit={(e) => void handleTaskSubmit(e)} className="mb-4 flex flex-col sm:flex-row gap-2">
               <input
+                aria-label="New daily learning task"
                 type="text"
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
                 placeholder="Add a focused learning task..."
-                className="flex-1 rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
+                className="flex-1 rounded-xl border border-slate-600 bg-[#0A0F1F] px-3.5 py-2 text-sm text-white placeholder:text-slate-400 focus:border-violet-400"
               />
               <div className="flex gap-2">
                 <select
                   aria-label="Task Category"
                   value={newTaskCategory}
                   onChange={(e) => setNewTaskCategory(e.target.value)}
-                  className="rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-2.5 py-2 text-xs text-slate-200 focus:border-violet-500 focus:outline-none"
+                  className="rounded-xl border border-slate-600 bg-[#0A0F1F] px-2.5 py-2 text-xs text-slate-100 focus:border-violet-400"
                 >
                   <option value="Learning">Learning</option>
                   <option value="Roadmap">Roadmap</option>
@@ -368,21 +398,21 @@ export function DashboardView({
                   max={240}
                   value={newTaskMinutes}
                   onChange={(e) => setNewTaskMinutes(e.target.value)}
-                  className="w-16 rounded-xl border border-slate-700/80 bg-[#0A0F1F] px-2.5 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-500 focus:outline-none"
+                  className="w-16 rounded-xl border border-slate-600 bg-[#0A0F1F] px-2.5 py-2 text-xs text-white font-mono tabular-nums focus:border-violet-400"
                 />
                 <button
                   type="submit"
                   disabled={taskSubmitting}
                   className="inline-flex items-center gap-1 rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-violet-500 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {taskSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                  {taskSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                   Add
                 </button>
               </div>
             </form>
 
             {tasks.length === 0 ? (
-              <div className="py-8 text-center text-sm text-slate-400">
+              <div className="py-8 text-center text-sm text-slate-300">
                 No tasks scheduled today. Add your first task above to build momentum.
               </div>
             ) : (
@@ -394,14 +424,17 @@ export function DashboardView({
                       <button
                         type="button"
                         disabled={busy}
+                        aria-pressed={task.completed}
+                        aria-label={`Toggle completion for ${task.title}`}
                         onClick={() => void handleToggle(task.id)}
                         className="flex items-start gap-3 text-left flex-1 min-w-0 cursor-pointer"
                       >
                         <span
+                          aria-hidden="true"
                           className={`mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                             task.completed
                               ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                              : 'border-slate-600 bg-slate-900 text-transparent hover:border-violet-400'
+                              : 'border-slate-500 bg-slate-900 text-transparent hover:border-violet-400'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -409,16 +442,16 @@ export function DashboardView({
                         <div className="min-w-0">
                           <p
                             className={`text-sm font-medium ${
-                              task.completed ? 'line-through text-slate-500' : 'text-slate-100'
+                              task.completed ? 'line-through text-slate-300' : 'text-slate-100'
                             }`}
                           >
                             {task.title}
                           </p>
-                          <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-2 font-mono tabular-nums">
+                          <p className="text-xs text-slate-300 mt-0.5 flex items-center gap-2 font-mono tabular-nums">
                             <span>{task.category}</span>
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
+                              <Clock className="h-3 w-3" aria-hidden="true" />
                               {task.estimatedMinutes}m
                             </span>
                             <span aria-hidden="true">·</span>
@@ -431,9 +464,9 @@ export function DashboardView({
                         disabled={busy}
                         onClick={() => void handleDelete(task.id)}
                         aria-label={`Delete task ${task.title}`}
-                        className="p-1.5 text-slate-500 hover:text-rose-300 transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-300 hover:text-rose-300 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   );
@@ -463,7 +496,7 @@ export function DashboardView({
               </div>
             </div>
 
-            <div className="h-56 w-full">
+            <div role="region" aria-label="Weekly Progress Report chart" className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={weeklyProgress} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                   <defs>
@@ -472,9 +505,9 @@ export function DashboardView({
                       <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} unit="h" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
+                  <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} unit="h" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#0F172A',
@@ -495,6 +528,25 @@ export function DashboardView({
                   />
                 </AreaChart>
               </ResponsiveContainer>
+              <table className="sr-only">
+                <caption>Weekly study hours and tasks completed</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Day</th>
+                    <th scope="col">Study Hours</th>
+                    <th scope="col">Tasks Completed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weeklyProgress.map((d) => (
+                    <tr key={d.day}>
+                      <td>{d.day}</td>
+                      <td>{d.hours}h</td>
+                      <td>{d.tasksCompleted}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -599,7 +651,7 @@ export function DashboardView({
               <h3 className="font-display text-base font-semibold text-white">Achievement Badges</h3>
             </div>
             <span className="text-xs font-mono text-slate-400 tabular-nums">
-              {achievements.filter((a) => a.earned).length} / {achievements.length} unlocked
+              {earnedBadgesCount} / {achievements.length} unlocked
             </span>
           </div>
 
@@ -614,7 +666,7 @@ export function DashboardView({
                 </div>
                 <span
                   className={`text-xs font-mono shrink-0 tabular-nums ${
-                    badge.earned ? 'text-emerald-400' : 'text-slate-500'
+                    badge.earned ? 'text-emerald-300' : 'text-slate-300'
                   }`}
                 >
                   {badge.earned ? `Earned · ${badge.earnedDate || 'Yes'}` : 'Locked'}
@@ -631,9 +683,9 @@ export function DashboardView({
               <div key={act.id} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-100">{act.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5 truncate">{act.detail}</p>
+                  <p className="text-xs text-slate-300 mt-0.5 truncate">{act.detail}</p>
                 </div>
-                <span className="text-xs text-slate-500 font-mono whitespace-nowrap shrink-0 tabular-nums">
+                <span className="text-xs text-slate-300 font-mono whitespace-nowrap shrink-0 tabular-nums">
                   {act.timestamp}
                 </span>
               </div>

@@ -1,15 +1,7 @@
-import { useState } from 'react';
-import {
-  AlertTriangle,
-  Bookmark,
-  Briefcase,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Bookmark, Briefcase, CheckCircle2, ExternalLink, Loader2, RefreshCw, Search } from 'lucide-react';
 import type { InternshipItem, StudentWorkspace } from '../types';
+import { ErrorBanner, SuccessBanner, WarningBanner } from './common/StatusBanner';
 
 interface InternshipsViewProps {
   workspace: StudentWorkspace;
@@ -29,33 +21,38 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
   const [warning, setWarning] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const handleAction = async (item: InternshipItem, action: 'bookmark' | 'apply') => {
-    setError(null);
-    setNotice(null);
-    setBusyId(item.id);
-    try {
-      await onAction(item.id, action);
-      if (action === 'bookmark') {
-        setNotice(
-          !item.bookmarked
-            ? `Saved "${item.role}" at ${item.company} — deadline synced to Dashboard Smart Notifications.`
-            : `Removed saved status for "${item.role}".`
-        );
-      } else {
-        setNotice(
-          !item.applied
-            ? `Tracked application for "${item.role}" at ${item.company} — Career Readiness Score and notifications updated.`
-            : `Unmarked application for "${item.role}".`
-        );
-      }
-    } catch (err) {
-      setError((err as Error).message || 'Could not update internship status.');
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const deferredSearch = useDeferredValue(search);
 
-  const handleRefreshMatches = async () => {
+  const handleAction = useCallback(
+    async (item: InternshipItem, action: 'bookmark' | 'apply') => {
+      setError(null);
+      setNotice(null);
+      setBusyId(item.id);
+      try {
+        await onAction(item.id, action);
+        if (action === 'bookmark') {
+          setNotice(
+            !item.bookmarked
+              ? `Saved "${item.role}" at ${item.company} — deadline synced to Dashboard Smart Notifications.`
+              : `Removed saved status for "${item.role}".`
+          );
+        } else {
+          setNotice(
+            !item.applied
+              ? `Tracked application for "${item.role}" at ${item.company} — Career Readiness Score and notifications updated.`
+              : `Unmarked application for "${item.role}".`
+          );
+        }
+      } catch (err) {
+        setError((err as Error).message || 'Could not update internship status.');
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [onAction]
+  );
+
+  const handleRefreshMatches = useCallback(async () => {
     setError(null);
     setWarning(null);
     setNotice(null);
@@ -71,33 +68,35 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [onRefresh, workspace.profile.careerGoal]);
 
-  const filtered = workspace.internships.filter((item) => {
-    const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      item.role.toLowerCase().includes(q) ||
-      item.company.toLowerCase().includes(q) ||
-      (item.eligibility || '').toLowerCase().includes(q) ||
-      item.requiredSkills.some((s) => s.toLowerCase().includes(q));
-    if (!matchesSearch) return false;
+  const filtered = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return workspace.internships.filter((item) => {
+      const matchesSearch =
+        !q ||
+        item.role.toLowerCase().includes(q) ||
+        item.company.toLowerCase().includes(q) ||
+        (item.eligibility || '').toLowerCase().includes(q) ||
+        item.requiredSkills.some((s) => s.toLowerCase().includes(q));
+      if (!matchesSearch) return false;
 
-    const matchesMode =
-      modeFilter === 'All'
-        ? true
-        : modeFilter === 'Saved'
-          ? item.bookmarked || item.applied
-          : modeFilter === 'Offline / On-site'
-            ? item.mode === 'On-site'
-            : item.mode === modeFilter;
-    if (!matchesMode) return false;
+      const matchesMode =
+        modeFilter === 'All'
+          ? true
+          : modeFilter === 'Saved'
+            ? item.bookmarked || item.applied
+            : modeFilter === 'Offline / On-site'
+              ? item.mode === 'On-site'
+              : item.mode === modeFilter;
+      if (!matchesMode) return false;
 
-    const domain = item.domain || 'Full-Stack';
-    if (domainFilter !== 'All' && domain !== domainFilter) return false;
+      const domain = item.domain || 'Full-Stack';
+      if (domainFilter !== 'All' && domain !== domainFilter) return false;
 
-    return true;
-  });
+      return true;
+    });
+  }, [deferredSearch, domainFilter, modeFilter, workspace.internships]);
 
   return (
     <div className="space-y-6">
@@ -126,48 +125,40 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
         </button>
       </div>
 
-      <div className="rounded-xl border border-amber-500/35 bg-amber-950/30 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5">
-        <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-        <span>
-          {warning ||
-            'Sample / Demo Internship Feed: Live external job-board APIs are not connected in this preview. Listings below are clearly labeled sample opportunities scored against your profile.'}
-        </span>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {notice && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-4 py-3 text-xs text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
+      <WarningBanner>
+        {warning ||
+          'Sample / Demo Internship Feed: Live external job-board APIs are not connected in this preview. Listings below are clearly labeled sample opportunities scored against your profile.'}
+      </WarningBanner>
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {notice && <SuccessBanner>{notice}</SuccessBanner>}
 
       <div className="space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
+              aria-label="Search internships by role, company, eligibility, or required skill"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search role, company, eligibility, or required skill..."
-              className="w-full rounded-xl border border-slate-700/80 bg-[#0A0F1F] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-600 bg-[#0A0F1F] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:border-violet-400"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-fit">
+          <div
+            role="group"
+            aria-label="Filter internships by work mode"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700 w-fit"
+          >
             {(['All', 'Remote', 'Offline / On-site', 'Hybrid', 'Saved'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
+                aria-pressed={modeFilter === tab}
                 onClick={() => setModeFilter(tab)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  modeFilter === tab ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'
+                  modeFilter === tab ? 'bg-violet-600 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {tab}
@@ -176,17 +167,18 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400 mr-1">Role / Domain:</span>
+        <div role="group" aria-label="Filter internships by role domain" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-slate-300 mr-1">Role / Domain:</span>
           {DOMAIN_FILTERS.map((domain) => (
             <button
               key={domain}
               type="button"
+              aria-pressed={domainFilter === domain}
               onClick={() => setDomainFilter(domain)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 domainFilter === domain
-                  ? 'border-violet-500/60 bg-violet-600/20 text-violet-200'
-                  : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                  ? 'border-violet-400/60 bg-violet-600/25 text-violet-100'
+                  : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white'
               }`}
             >
               {domain}
@@ -211,46 +203,47 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
                     <div>
                       <p className="text-xs font-mono tabular-nums mb-1 flex flex-wrap items-center gap-1.5">
                         <span className="text-amber-300">{isSample ? 'Sample Feed' : 'Live Feed'}</span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-emerald-400">{item.matchScore}% Skill Match</span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-emerald-300">{item.matchScore}% Skill Match</span>
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
                         <span className="text-violet-300">{item.domain || 'Full-Stack'}</span>
-                        <span className="text-slate-600" aria-hidden="true">
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-slate-300">{item.mode === 'On-site' ? 'On-site / Offline' : item.mode}</span>
+                        <span className="text-slate-200">{item.mode === 'On-site' ? 'On-site / Offline' : item.mode}</span>
                       </p>
                       <h3 className="font-display text-lg font-bold text-white">{item.role}</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-300 mt-0.5">
                         {item.company} · {item.location} · {item.stipend}
                       </p>
                     </div>
                     <button
                       type="button"
                       disabled={busy}
+                      aria-pressed={item.bookmarked}
                       onClick={() => void handleAction(item, 'bookmark')}
                       aria-label={`Bookmark ${item.role}`}
                       className={`p-2 rounded-xl border transition-colors shrink-0 cursor-pointer ${
                         item.bookmarked
                           ? 'bg-violet-600/20 border-violet-400/50 text-violet-200'
-                          : 'border-slate-700 text-slate-400 hover:text-white'
+                          : 'border-slate-600 text-slate-300 hover:text-white'
                       }`}
                     >
-                      <Bookmark className="h-4 w-4" />
+                      <Bookmark className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-300">
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-200">
                     <p>
-                      <span className="text-slate-400">Eligibility:</span>{' '}
+                      <span className="text-slate-300 font-medium">Eligibility:</span>{' '}
                       {item.eligibility || 'Undergraduate/Graduate CS & Engineering students'}
                     </p>
                     <p>
-                      <span className="text-slate-400">Required Skills:</span> {item.requiredSkills.join(' · ')}
+                      <span className="text-slate-300 font-medium">Required Skills:</span> {item.requiredSkills.join(' · ')}
                     </p>
                   </div>
                 </div>
@@ -263,14 +256,15 @@ export function InternshipsView({ workspace, onAction, onRefresh }: InternshipsV
                     <button
                       type="button"
                       disabled={busy}
+                      aria-pressed={item.applied}
                       onClick={() => void handleAction(item, 'apply')}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         item.applied
-                          ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
+                          ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200'
                           : 'bg-violet-600 text-white hover:bg-violet-500'
                       }`}
                     >
-                      {item.applied && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      {item.applied && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
                       {item.applied ? 'Applied' : 'Mark Applied'}
                     </button>
                     <a

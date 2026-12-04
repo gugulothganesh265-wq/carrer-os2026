@@ -10,6 +10,7 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -19,6 +20,35 @@
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #C4B5FD;
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: #6D28D9;
+  color: #FFFFFF;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 2px solid #DDD6FE;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
 }
 
 .tabular-nums {
@@ -33,13 +63,13 @@
 }
 
 .surface-card {
-  background: linear-gradient(160deg, rgba(19, 26, 48, 0.92), rgba(13, 18, 36, 0.96));
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: linear-gradient(160deg, rgba(19, 26, 48, 0.94), rgba(13, 18, 36, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.24);
 }
 
 .surface-card-accent {
-  background: linear-gradient(145deg, rgba(46, 28, 89, 0.55), rgba(16, 22, 44, 0.96));
-  border: 1px solid rgba(139, 92, 246, 0.28);
+  background: linear-gradient(145deg, rgba(46, 28, 89, 0.58), rgba(16, 22, 44, 0.97));
+  border: 1px solid rgba(167, 139, 250, 0.36);
 }
 
 @media (prefers-reduced-motion: reduce) {

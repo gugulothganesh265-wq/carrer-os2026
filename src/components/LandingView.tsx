@@ -72,7 +72,11 @@ export function LandingView({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   return (
-    <div className="min-h-screen navy-purple-canvas text-slate-100">
+    <div id="top" className="min-h-screen navy-purple-canvas text-slate-100">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#080C18]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
@@ -83,7 +87,7 @@ export function LandingView({
             CAREER OS
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-200">
             <a href="#journey" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
               10-Step Journey
             </a>
@@ -110,7 +114,7 @@ export function LandingView({
                 className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Open Workspace
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (
               <button
@@ -119,14 +123,14 @@ export function LandingView({
                 className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Get Started
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main id="top">
+      <main id="main-content" tabIndex={-1}>
         {/* Hero Split */}
         <section className="mx-auto max-w-7xl px-6 pt-14 pb-16 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
